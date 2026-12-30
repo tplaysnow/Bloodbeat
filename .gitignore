@@ -1,0 +1,13 @@
+/.build/
+/out/
+__pycache__/
+*.py[cod]
+*.tmp
+*.f32
+*.raw
+*.exe
+.cache/
+.env
+*.local
+Thumbs.db
+desktop.ini

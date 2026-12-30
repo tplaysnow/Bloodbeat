@@ -1,0 +1,24 @@
+namespace film
+pub fn sat(x: f32) -> f32 { std.f32.min(1.0,std.f32.max(0.0,x)) }
+pub fn smooth(x: f32) -> f32 { let a=sat(x); a*a*(3.0-2.0*a) }
+pub fn ramp(t: f32,a: f32,b: f32) -> f32 { smooth((t-a)/(b-a)) }
+pub fn out(t: f32) -> f32 { let a=1.0-sat(t);1.0-a*a*a*a }
+pub fn mix(a: f32,b: f32,x: f32) -> f32 { a+(b-a)*x }
+pub fn intro(id: u32,t: f32) needs { Studio } {
+    program(id)
+    let walk=ramp(t,1.43,1.82)*(1.0-ramp(t,3.82,4.21))
+    param(id,c"time",t)
+    param(id,c"hero",0.0)
+    param(id,c"portrait",if TALL { 1.0 } else { 0.0 })
+    param(id,c"door",ramp(t,0.74,1.78))
+    param(id,c"travel",ramp(t,1.48,4.16))
+    param(id,c"stepPhase",(t-1.46)*7.32)
+    param(id,c"walking",walk)
+    param(id,c"blink",ramp(t,2.0,2.08)-ramp(t,2.08,2.16)+ramp(t,4.04,4.1)-ramp(t,4.1,4.19))
+    param(id,c"zoom",0.83*ramp(t,-0.48,4.95)+0.17*ramp(t,4.94,5.85))
+    param(id,c"look",ramp(t,4.12,4.49)-ramp(t,4.71,5.12))
+    param(id,c"scan",ramp(t,5.02,5.17))
+    param(id,c"closeUp",ramp(t,5.24,6.15))
+    full()
+    program(0)
+}

@@ -1,0 +1,177 @@
+namespace film
+/// A simple face mark that shares the CRT's proportions.
+pub fn mark(x: f32,y: f32,z: f32,c: u32,t: f32) needs { Studio } {
+    let w=184.0*z
+    let h=130.0*z
+    frame(x-w*0.5,y-h*0.5,w,h,11.0*z,c)
+    let b=1.0-0.85*(ramp(t,0.81,0.88)-ramp(t,0.88,0.96))
+    for i in 0..2 {
+        let dx=(i.to_f32()*2.0-1.0)*38.0*z
+        rect(x+dx-7.0*z,y-9.0*z-16.0*b*z,14.0*z,32.0*b*z,c)
+        rect(x+dx-12.0*z,y+64.0*z,24.0*z,14.0*z,c)
+    }
+    segment(x-18.0*z,y+16.0*z,x,y+23.0*z,6.0*z,c)
+    segment(x,y+23.0*z,x+18.0*z,y+16.0*z,6.0*z,c)
+}
+pub fn pulse(x: f32) -> f32 needs { Math } {
+    let d=x-0.5
+    -74.0*Math.exp(-d*d*1400.0)+41.0*Math.exp(-(d-0.044)*(d-0.044)*2300.0)-24.0*Math.exp(-(d+0.067)*(d+0.067)*1700.0)
+}
+pub fn trace(y: f32,z: f32,c: u32,a: f32,phase: f32) needs { Studio } {
+    let prev=y
+    for i in 1..=320 {
+        let x=i.to_f32()*W/320.0
+        let next=y+z*pulse(x/W-phase)
+        segment(x-W/320.0,prev,x,next,4.5,c,a)
+        prev=next
+    }
+}
+pub fn headline(s: str,y: f32,w: f32,h: f32,c: u32,age: f32) needs { Studio } {
+    words(s,(W-w)*0.5,y,w,h,c,0,1.0,age,-6.0)
+}
+pub fn opening(lift: u32,t: f32) needs { Studio } {
+    intro(lift,0.24+1.147*t)
+    GL.enable(3042)
+    let a=ramp(t,0.02,0.18)-ramp(t,3.71,4.09)
+    if TALL {
+        grad(1070.0,620.0,BLACK,0.0,a)
+        rect(0.0,1690.0,W,230.0,BLACK,a)
+        caption("I rewrote my Rust",1321.0,45.0,PALE,a)
+        caption("task manager in Blood.",1407.0,45.0,PALE,a)
+    } else {
+        grad(783.0,297.0,BLACK,0.0,a)
+        caption("I rewrote my Rust task manager in Blood.",925.0,42.0,PALE,a)
+    }
+}
+pub fn logo(t: f32) needs { Studio } {
+    bg(BLACK)
+    let b=out((t+0.04)/0.42)
+    let w=W*(0.86+0.014*t+0.21*(1.0-b))
+    if TALL {
+        mark(540.0,445.0,b*1.32,HOT,t)
+        headline("BLOODBOX",704.0,w,273.0,RED,t+0.11)
+        caption("A WINDOWS TASK MANAGER",1222.0,40.0,PALE,ramp(t,0.22,0.43))
+        caption("BUILT IN BLOOD",1307.0,36.0,PINK,ramp(t,0.35,0.60))
+    } else {
+        mark(960.0,163.0,b*0.98,RED,t)
+        headline("BLOODBOX",306.0,w,330.0,RED,t+0.11)
+        caption("A TASK MANAGER FOR WINDOWS 11",840.0,45.0,PALE,ramp(t,0.28,0.57))
+    }
+}
+pub fn hero(lift: u32,t: f32) needs { Studio } {
+    program(lift)
+    param(lift,c"hero",1.0)
+    param(lift,c"portrait",if TALL { 1.0 } else { 0.0 })
+    param(lift,c"time",t)
+    param(lift,c"look",ramp(t,1.28,1.68)-ramp(t,2.38,2.93))
+    param(lift,c"blink",ramp(t,1.91,2.00)-ramp(t,2.16,2.29))
+    param(lift,c"walking",0.0)
+    param(lift,c"stepPhase",0.0)
+    param(lift,c"scan",0.0)
+    full()
+    program(0)
+    let z=out((t+0.12)/0.69)
+    let w=(0.876-0.09*(1.0-z)+0.006*t)*W
+    if TALL {
+        headline("BLOODBOX",913.0,w,210.0,RED,t+0.02)
+        caption("github.com/tplaysnow/Glassbox",1330.0,37.0,PALE,ramp(t,0.28,0.58))
+        caption("FREE  /  WINDOWS 11",1431.0,32.0,PINK,ramp(t,0.39,0.73))
+    } else {
+        headline("BLOODBOX",463.0,w,276.0,RED,t+0.02)
+        caption("github.com/tplaysnow/Glassbox",857.0,51.0,PALE,ramp(t,0.28,0.58))
+        caption("FREE   /   WINDOWS 11",958.0,28.0,PINK,ramp(t,0.39,0.73))
+    }
+}
+pub fn size_chart(t: f32) needs { Studio } {
+    bg(PINK)
+    mono("EXECUTABLE SIZE",102.0,104.0,39.0,INK)
+    words("46.2%",81.0,240.0,865.0,336.0,SCARLET,0,1.0,t)
+    words("smaller",102.0,628.0,792.0,181.0,INK,0,1.0,t-0.25)
+    let end=838.0
+    let b=296.5*out((t-0.55)/0.9)
+    let g=404.0*out((t-0.21)/1.15)
+    rect(1432.0,end-g,g,g,INK)
+    rect(1088.0+296.5-b,end-b,b,b,SCARLET)
+    // Etched sector lines. The outer areas remain proportional to byte counts.
+    for i in 0..15 {
+        let f=i.to_f32()
+        let m=ramp(t,1.18+f*0.037,1.55+f*0.037)
+        rect(1461.0,805.0-22.0*f,346.0*m,3.0,PINK,0.22)
+        rect(1110.0,811.0-15.5*f,250.0*m,3.0,PINK,0.34)
+    }
+    mono("Glassbox",1433.0,end-g-142.0,35.0,INK,ramp(t,0.4,0.76))
+    mono("Bloodbox",1087.0,end-b-142.0,35.0,INK,ramp(t,0.8,1.14))
+    words("7.71 MiB",1430.0,end-g-88.0,390.0,69.0,INK,0,ramp(t,0.38,0.74))
+    words("4.15 MiB",1086.0,end-b-88.0,297.0,69.0,SCARLET,0,ramp(t,0.81,1.11))
+    rect(100.0,903.0,1726.0,2.0,INK,0.45)
+    mono("Glassbox (Rust) vs Bloodbox (Blood)  /  Windows x64",101.0,953.0,30.0,INK)
+}
+pub fn reply_chart(t: f32) needs { Studio } {
+    bg(BLACK)
+    words("29%",82.0,142.0,760.0,373.0,HOT,0,1.0,t)
+    words("LESS TIME",92.0,594.0,753.0,126.0,PINK,0,1.0,t-0.18)
+    mono("to first window reply",99.0,782.0,40.0,PINK,ramp(t,0.48,0.86))
+    for i in 0..=36 {
+        let x=974.0+i.to_f32()*23.0
+        let h=if i%5==0 { 29.0 } else { 11.0 }
+        rect(x,825.0,2.0,h,HOT,0.66)
+    }
+    let f=sat((t-0.46)/1.47)
+    for i in 0..2 {
+        let y=331.0+297.0*i.to_f32()
+        let w=828.0*std.f32.min(f,if i==0 { 0.71 } else { 1.0 })
+        let col=if i==0 { HOT } else { 0xa6252b }
+        let title=if i==0 { "Bloodbox" } else { "Glassbox" }
+        let result=if i==0 { "255.7 ms" } else { "360.2 ms" }
+        mono(title,976.0,y-99.0,41.0,PINK)
+        mono(result,1494.0,y-99.0,46.0,if i==0 { HOT } else { PINK },ramp(f,if i==0 { 0.57 } else { 0.85 },if i==0 { 0.71 } else { 1.0 }))
+        rect(975.0,y,828.0,101.0,WINE,0.26)
+        rect(975.0,y,w,101.0,col)
+        rect(975.0+w-6.0,y,6.0,101.0,PALE)
+    }
+    rect(100.0,903.0,1726.0,2.0,HOT,0.6)
+    mono("Median launch to first reply  /  24 runs per app on one PC",101.0,953.0,29.0,PINK)
+}
+
+pub fn small_exe(t: f32) needs { Studio } {
+    if !TALL { size_chart(t);return }
+    bg(PINK)
+    caption("WINDOWS EXECUTABLE",203.0,37.0,INK)
+    headline("46.2%",332.0,819.0,282.0,SCARLET,t)
+    headline("smaller",675.0,701.0,158.0,INK,t-0.15)
+    for i in 0..2 {
+        let blood=i==0
+        let x=if blood { 102.0 } else { 572.0 }
+        let c=if blood { SCARLET } else { INK }
+        let len=(if blood { 283.0 } else { 386.0 })*out((t-0.34-i.to_f32()*0.11)/1.15)
+        let y=1468.0-len
+        rect(x,y,len,len,c)
+        mono(if blood { "Bloodbox" } else { "Glassbox" },x,y-139.0,36.0,INK,ramp(t,0.62,0.99))
+        words(if blood { "4.15 MiB" } else { "7.71 MiB" },x,y-82.0,333.0,62.0,c,0,ramp(t,0.71,1.01))
+        for j in 0..13 {
+            let n=j.to_f32()
+            rect(x+0.084*len,y+len*(0.085+0.068*n),len*0.83*out((t-1.0-0.041*n)/0.34),3.0,PALE,0.3)
+        }
+    }
+    caption("BLOOD  /  RUST",1524.0,30.0,INK)
+}
+pub fn quicker(t: f32) needs { Studio } {
+    if !TALL { reply_chart(t);return }
+    bg(BLACK)
+    headline("29%",212.0,785.0,343.0,HOT,t)
+    headline("LESS TIME",619.0,832.0,138.0,PINK,t-0.16)
+    caption("to first window reply",825.0,42.0,PINK,ramp(t,0.41,0.71))
+    for i in 0..2 {
+        let y=1065.0+i.to_f32()*219.0
+        let a=if i==0 { 0.71 } else { 1.0 }
+        let z=std.f32.min(a,sat((t-0.34)/1.23))
+        let c=if i==0 { HOT } else { 0xb22730 }
+        mono(if i==0 { "Bloodbox" } else { "Glassbox" },95.0,y-86.0,39.0,PALE)
+        mono(if i==0 { "255.7 ms" } else { "360.2 ms" },644.0,y-89.0,40.0,PALE,ramp(z,a-0.10,a))
+        rect(95.0,y,840.0,84.0,WINE,0.4)
+        rect(95.0,y,840.0*z,84.0,c)
+        rect(91.0+840.0*z,y,6.0,84.0,PALE)
+    }
+    caption("Median of 24 runs per app",1487.0,32.0,PINK)
+    caption("on one Windows PC",1546.0,32.0,PINK)
+}

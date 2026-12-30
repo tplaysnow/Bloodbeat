@@ -1,0 +1,132 @@
+/// Native Windows / OpenGL host. The window is a hidden drawable only.
+/// Our origin is the bottom of the back buffer, so readback starts at movie row 0.
+namespace film
+
+@derive(Copy)
+@repr(C)
+pub struct Format {
+    pub size: u16 = 40, pub version: u16 = 1, pub flags: u32 = 0x25
+    pub kind: u8 = 0, pub color_bits: u8 = 24, pub padding: [u8; 6] = [0; 6], pub alpha_bits: u8 = 8, pub rest: [u8; 23] = [0; 23]
+}
+pub shareable extern service GL {
+    fn window(ex: u32, cl: std.ffi.CStr, title: std.ffi.CStr, style: u32, x: i32, y: i32, w: i32, h: i32, parent: u64, menu: u64, instance: u64, param: u64) -> u64 = "CreateWindowExA"
+    fn dc(hwnd: u64) -> u64 = "GetDC"
+    fn choose(d: u64, f: Format) -> i32 = "ChoosePixelFormat"
+    fn setpf(d: u64, n: i32, f: Format) -> i32 = "SetPixelFormat"
+    fn context(d: u64) -> u64 = "wglCreateContext"
+    fn current(d: u64, c: u64) -> i32 = "wglMakeCurrent"
+    fn proc(name: std.ffi.CStr) -> u64 = "wglGetProcAddress"
+    fn version(name: u32) -> Option<std.ffi.CStr> = "glGetString"
+    fn heap() -> u64 = "GetProcessHeap"
+    fn alloc(h: u64, f: u32, bytes: std.ffi.CSize) -> u64 = "HeapAlloc"
+    fn free(h: u64, f: u32, mem: u64) -> i32 = "HeapFree"
+    fn fill(at: u64, @ptr data: [u8], n: std.ffi.CSize) -> u64 = "memcpy"
+    fn stdout(n: i32) -> u64 = "GetStdHandle"
+    fn write(handle: u64, @ptr data: [u8], count: u32, mut sent: u32, extra: u64) -> i32 = "WriteFile"
+    fn viewport(x: i32,y: i32,w: i32,h: i32) = "glViewport"
+    fn enable(k: u32) = "glEnable"
+    fn disable(k: u32) = "glDisable"
+    fn blend(s: u32,d: u32) = "glBlendFunc"
+    fn color(r: f32,g: f32,b: f32,a: f32) = "glColor4f"
+    fn begin(mode: u32) = "glBegin"
+    fn end() = "glEnd"
+    fn vert(x: f32,y: f32) = "glVertex2f"
+    fn uv(u: f32,v: f32) = "glTexCoord2f"
+    fn read(x: i32,y: i32,w: i32,h: i32,fmt: u32,k: u32,@ptr mut data: [u8]) = "glReadPixels"
+    fn bind(target: u32,id: u32) = "glBindTexture"
+    fn param(t: u32,n: u32,v: i32) = "glTexParameteri"
+    fn upload(t: u32,l: i32,i: i32,w: i32,h: i32,b: i32,f: u32,k: u32,@ptr data: [u8]) = "glTexImage2D"
+    fn grab(t: u32,l: i32,i: u32,x: i32,y: i32,w: i32,h: i32,b: i32) = "glCopyTexImage2D"
+    fn clip(x: i32,y: i32,w: i32,h: i32) = "glScissor"
+    @indirect fn new_shader(p: u64,k: u32) -> u32
+    @indirect fn new_program(p: u64) -> u32
+    @indirect fn op(p: u64,a: u32)
+    @indirect fn op2(p: u64,a: u32,b: u32)
+    @indirect fn uniform(p: u64,id: i32,v: f32)
+    @indirect fn location(p: u64,program: u32,name: std.ffi.CStr) -> i32
+    @indirect fn status(p: u64,a: u32,k: u32,mut out: i32)
+    @indirect fn log(p: u64,a: u32,max: i32,mut n: i32,@ptr mut out: [u8])
+    @indirect fn source(p: u64,shader: u32,n: i32,@ptr data: [u64],len: u64)
+}
+pub shareable extern service Math {
+    fn sin(x: f32) -> f32 = "sinf"
+    fn cos(x: f32) -> f32 = "cosf"
+    fn exp(x: f32) -> f32 = "expf"
+    fn sqrt(x: f32) -> f32 = "sqrtf"
+    fn pow(x: f32, y: f32) -> f32 = "powf"
+}
+pub bundle Studio = { GL, Math, std.sys.SystemEnv, std.sys.SystemFs, std.sys.SystemStdio }
+pub fn start() -> bool needs { Studio } {
+    let wnd = GL.window(0,c"STATIC",c"Bloodbox film",0x80000000,0,0,W.to_i32(),H.to_i32(),0,0,0,0)
+    let d = GL.dc(wnd)
+    if wnd == 0 || d == 0 || GL.setpf(d,GL.choose(d,Format {}),Format {}) == 0 { return false }
+    let rc = GL.context(d)
+    if rc == 0 || GL.current(d,rc) == 0 { return false }
+    if GL.version(0x1F02) is .Some(s) { std.sys.Stdio.eprintln(s.to_str() ?? "OpenGL") }
+    GL.viewport(0,0,W.to_i32(),H.to_i32())
+    GL.blend(0x0302,0x0303)
+    GL.proc(c"glCreateShader") != 0
+}
+pub fn shader(path: str) -> u32 needs { Studio } {
+    let .Ok(data) = try std.sys.Fs.read(path) else { std.sys.Stdio.eprintln("Missing $path"); return 0 }
+    data.push(0)
+    let sz = std.ffi.CSize.from_u64(data.len())
+    let mem = GL.alloc(GL.heap(),0,sz)
+    let _ = GL.fill(mem,data,sz)
+    let s = GL.new_shader(GL.proc(c"glCreateShader"),0x8B30)
+    GL.source(GL.proc(c"glShaderSource"),s,1,[mem],0)
+    let _ = GL.free(GL.heap(),0,mem)
+    GL.op(GL.proc(c"glCompileShader"),s)
+    let ok: i32 = 0
+    GL.status(GL.proc(c"glGetShaderiv"),s,0x8B81,mut ok)
+    if ok == 0 {
+        let buf = Vec.filled(4096,0u8)
+        let n: i32 = 0
+        GL.log(GL.proc(c"glGetShaderInfoLog"),s,4096,mut n,mut buf)
+        std.sys.Stdio.eprintln(std.text.from_utf8_slice(buf[0..n.to_u64()]) ?? "shader error")
+        return 0
+    }
+    let p = GL.new_program(GL.proc(c"glCreateProgram"))
+    GL.op2(GL.proc(c"glAttachShader"),p,s)
+    GL.op(GL.proc(c"glLinkProgram"),p)
+    GL.status(GL.proc(c"glGetProgramiv"),p,0x8B82,mut ok)
+    if ok == 0 { std.sys.Stdio.eprintln("Link error: $path"); return 0 }
+    p
+}
+pub fn program(id: u32) needs { GL } { GL.op(GL.proc(c"glUseProgram"),id) }
+pub fn param(id: u32,k: std.ffi.CStr,x: f32) needs { GL } {
+    GL.uniform(GL.proc(c"glUniform1f"),GL.location(GL.proc(c"glGetUniformLocation"),id,k),x)
+}
+pub fn configure(id: u32) needs { GL } {
+    GL.bind(3553,id)
+    GL.param(3553,10241,9987)
+    GL.param(3553,10240,9729)
+    GL.param(3553,10242,33071)
+    GL.param(3553,10243,33071)
+}
+pub fn load(id: u32,name: str,w: i32,h: i32) needs { Studio } {
+    let .Ok(data) = try std.sys.Fs.read("cache/$name.raw") else { std.sys.Stdio.eprintln("Missing texture $name"); assert false; return }
+    assert data.len() == w.to_u64()*h.to_u64()*4
+    configure(id)
+    GL.upload(3553,0,0x8058,w,h,0,0x1908,0x1401,data)
+    GL.op(GL.proc(c"glGenerateMipmap"),3553)
+}
+pub fn spot(x: f32,y: f32,u: f32,v: f32) needs { GL } { GL.uv(u,v); GL.vert(2.0*x/W-1.0,2.0*y/H-1.0) }
+pub fn quad(x: f32,y: f32,w: f32,h: f32,u: f32 = 0.0,v: f32 = 0.0,du: f32 = 1.0,dv: f32 = 1.0) needs { GL } {
+    GL.begin(7)
+    spot(x,y,u,v)
+    spot(x+w,y,u+du,v)
+    spot(x+w,y+h,u+du,v+dv)
+    spot(x,y+h,u,v+dv)
+    GL.end()
+}
+pub fn full() needs { GL } { quad(0.0,0.0,W,H) }
+pub fn stream(data: [u8]) -> bool needs { GL } {
+    let at: u64 = 0
+    while at < data.len() {
+        let sent: u32 = 0
+        if GL.write(GL.stdout(-11),data[at..data.len()],(data.len()-at).to_u32(),mut sent,0) == 0 || sent == 0 { return false }
+        at += sent.to_u64()
+    }
+    true
+}

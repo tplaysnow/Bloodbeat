@@ -1,0 +1,142 @@
+/// After Hours. An offline stereo synthesizer. Time in beats except envelopes in seconds.
+namespace film
+const BEAT: f32 = 0.625
+const BAR: f32 = 2.5
+fn bus() -> Audio { Audio { left: Vec.filled(LENGTH,0.0f32), right: Vec.filled(LENGTH,0.0f32) } }
+fn hertz(k: f32) -> f32 needs { Math } { 440.0*Math.pow(2.0,(k-69.0)/12.0) }
+fn soft(x: f32) -> f32 { x*(27.0+x*x)/(27.0+9.0*x*x) }
+/// 0 tine, 1 stereo string machine, 2 sub, 3 keys, 4 ribbon lead, 5 sequencer
+fn play(mut b: Audio,kind: u32,when: f32,key: f32,beats: f32,g: f32,pan: f32 = 0.0,bend: f32 = 0.0) needs { Studio } {
+    let f=hertz(key)
+    let start=(when*SR).to_u64()
+    let hold=beats*BEAT
+    let release=if kind==1 { 0.83 } else if kind==2 { 0.069 } else if kind==4 { 0.26 } else if kind==0 { 1.34 } else { 0.40 }
+    let attack=if kind==1 { 0.24 } else if kind==4 { 0.019 } else { 0.003 }
+    let dur=hold+release
+    let p=0.0f32
+    let v=0.27f32
+    let w=0.68f32
+    let m=0.0f32
+    let lo=0.0f32
+    let hi=0.0f32
+    let damp=0.0f32
+    let detune=if kind==1 { 0.0049 } else { 0.0024 }
+    for i in 0..(dur*SR).to_u64() {
+        let j=start+i
+        if j>=LENGTH { break }
+        let t=i.to_f32()/SR
+        let e=sat((dur-t)/release)
+        let env=sat(t/attack)*e*e
+        let speed=f*(1.0+bend*Math.exp(-t*24.0))/SR
+        if kind==4 { speed*=1.0+0.0042*sat(t*4.0)*Math.sin(32.8*t) }
+        p+=speed
+        if p>=1.0 { p-=1.0 }
+        v+=speed*(1.0+detune)
+        w+=speed*(1.0-detune)
+        if v>=1.0 { v-=1.0 }
+        if w>=1.0 { w-=1.0 }
+        let ph=TAU*p
+        let body=0.0f32
+        let side=0.0f32
+        if kind==0 || kind==3 {
+            let tine=kind==0
+            let index=if tine { 1.51 } else { 0.83 }
+            m+=speed*(if tine { 3.005 } else { 1.998 })
+            if m>=1.0 { m-=1.0 }
+            let fm=index*Math.exp(-t*7.4)*Math.sin(TAU*m)
+            body=(Math.sin(ph+fm)+0.21*Math.sin(TAU*v+0.4*fm))*Math.exp(-t*(if tine { 2.14 } else { 2.87 }))
+            if tine { body+=0.16*Math.sin(TAU*w*5.0)*Math.exp(-t*8.8) }
+        } else if kind==2 {
+            let c=Math.exp(-t*11.0)
+            let a=Math.sin(ph+0.27*c)
+            let sub=a+0.42*Math.sin(2.0*ph-0.4)+0.22*Math.sin(3.0*ph+0.7)+c*0.19*Math.sin(5.0*ph)
+            body=soft(1.6*sub)*(0.8+0.23*c)
+        } else {
+            let pluck=kind==5
+            let air=kind==1
+            let c=if pluck { Math.exp(-t*13.6) } else if air { 0.41+0.35*Math.sin(t*2.15+key*0.63) } else { 0.42+0.39*Math.exp(-t*9.0) }
+            let cutoff=if air { 0.039+0.135*c } else { 0.071+0.276*c }
+            let wave=(v+w-1.0)*0.64+(2.0*p-1.0)*0.52
+            let src=if air { wave } else { wave*0.64+0.51*Math.sin(ph)+0.11*Math.sin(2.0*ph) }
+            lo+=cutoff*(src-lo-0.49*(hi-lo))
+            hi+=cutoff*(lo-hi)
+            damp+=cutoff*(v-w-damp)
+            body=hi*(if pluck { 1.64*Math.exp(-t*8.4) } else { 1.0 })
+            side=damp*(if air { 0.67 } else { 0.19 })
+        }
+        b.left[j]+=(body*(1.0-0.65*pan)+side)*env*g
+        b.right[j]+=(body*(1.0+0.65*pan)-side)*env*g
+    }
+}
+/// Delay returns feed a four-line diffusion network. Bass and kick stay dry.
+fn chamber(mut a: Audio,amount: f32,delay: f32) {
+    let n=6061u64
+    let x=Vec.filled(n,0.0f32)
+    let y=Vec.filled(n,0.0f32)
+    let z=Vec.filled(n,0.0f32)
+    let u=Vec.filled(n,0.0f32)
+    let (l,r)=(0.0f32,0.0f32)
+    for i in 0..LENGTH {
+        let p=i%2731
+        let q=i%3571
+        let s=i%4519
+        let m=i%n
+        let (h,k,j,w)=(x[p],y[q],z[s],u[m])
+        let d=0.5*(h+k+j+w)
+        if i>=22500 { l+=0.29*(a.right[i-22500]-l) }
+        if i>=30000 { r+=0.24*(a.left[i-30000]-r) }
+        let al=a.left[i]+l*delay
+        let ar=a.right[i]+r*delay
+        x[p]=0.26*h+0.74*(al+0.78*(d-h))
+        y[q]=0.31*k+0.69*(ar+0.80*(d-k))
+        z[s]=0.24*j+0.76*(-al+0.76*(d-j))
+        u[m]=0.25*w+0.75*(ar+0.75*(d-w))
+        a.left[i]=al+amount*(h-j+0.54*w)
+        a.right[i]=ar+amount*(k+w-0.57*h)
+    }
+}
+fn kick(mut a: Audio,at: f32,g: f32) needs { Studio } {
+    let start=(at*SR).to_u64()
+    for i in 0..23200 {
+        let j=start+i
+        if j>=LENGTH { break }
+        let t=i.to_f32()/SR
+        let ph=TAU*(46.6*t+1.77*(1.0-Math.exp(-37.0*t))+0.39*(1.0-Math.exp(-356.0*t)))
+        let b=soft(1.72*Math.sin(ph)+0.38*Math.sin(2.0*ph)*Math.exp(-27.0*t))
+        let h=noise_sample(mut a)*0.29*Math.exp(-t*385.0)
+        let sample=(b+h)*g*Math.exp(-t*8.1)*sat((0.478-t)*26.0)*sat(t*4100.0)
+        add_sample(mut a,j,sample,0.0)
+    }
+}
+fn snap(mut a: Audio,at: f32,g: f32) needs { Studio } {
+    tone(mut a,at,0.28,178.2,89.0,0.39*g,22.5,0.0,0.001)
+    tone(mut a,at,0.23,323.0,65.0,0.18*g,26.1)
+    for j in 0..3 {
+        air(mut a,at+j.to_f32()*0.0104,0.039,g*0.68,0.031,0.78,-0.39+0.38*j.to_f32())
+    }
+    let start=(at*SR).to_u64()
+    let (x,y)=(0.0f32,0.0f32)
+    for i in 0..19300 {
+        let t=i.to_f32()/SR
+        if i+start>=LENGTH { break }
+        x+=0.57*(noise_sample(mut a)-x)
+        y+=0.15*(x-y)
+        let sample=(x-y)*g*0.96*Math.exp(-t*15.0)*sat(t*1000.0)
+        add_sample(mut a,start+i,sample,0.06)
+    }
+}
+fn hat(mut a: Audio,at: f32,g: f32,open: bool,pan: f32) needs { Studio } {
+    let start=(at*SR).to_u64()
+    let len=if open { 0.395 } else { 0.109 }
+    let (x,y)=(0.0f32,0.0f32)
+    for i in 0..(len*SR).to_u64() {
+        if i+start>=LENGTH { break }
+        let t=i.to_f32()/SR
+        let v=noise_sample(mut a)
+        x+=0.69*(v-x)
+        y+=0.84*(x-y)
+        let met=Math.sin(t*43921.0+1.6*Math.sin(t*29269.0))
+        let sample=(v-0.61*x-0.39*y+0.053*met)*g*Math.exp(-t*5.6/len)*sat(2300.0*t)
+        add_sample(mut a,start+i,sample,pan)
+    }
+}

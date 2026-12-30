@@ -1,0 +1,160 @@
+namespace film
+/// Each frame is sampled at an absolute time for reproducible renders in either format.
+pub fn cut(t: f32,lift: u32,fx: u32) needs { Studio } {
+    let halo: f32 = 0.45
+    let water: f32 = 0.0
+    let flare: f32 = 0.0
+    let smear: f32 = 0.0
+    let lens: f32 = 1.0
+    GL.enable(3042)
+    if t<5.0 {
+        opening(lift,t)
+        halo=0.098
+        flare=ramp(t,4.83,5.0)*0.58
+    } else if t<8.75 {
+        logo(t-5.0)
+        water=if TALL { 0.53 } else { 0.63 }
+        halo=0.49;flare=0.62*(1.0-ramp(t,5.0,5.2))
+    } else if t<13.75 {
+        desktop(t-8.75);halo=0.088;lens=0.22
+    } else if t<20.0 {
+        tree(t-13.75);halo=0.176;lens=0.39
+    } else if t<27.5 {
+        permission(t-20.0);halo=0.152;lens=0.28
+    } else if t<35.0 {
+        gpu(t-27.5);halo=0.133;lens=0.32
+    } else if t<42.5 {
+        network(t-35.0);halo=0.103;lens=0.27
+    } else if t<50.0 {
+        storage(t-42.5);halo=0.078;lens=0.21
+    } else if t<55.0 {
+        aside(lift,t-50.0);halo=0.217
+    } else if t<60.0 {
+        small_exe(t-55.0);halo=0.07;lens=0.43
+    } else if t<65.0 {
+        quicker((t-60.0)*0.8);halo=0.40
+    } else if t<70.0 {
+        resident(t-65.0);halo=0.075
+    } else if t<75.0 {
+        source(t-70.0);halo=if t<72.98 { 0.34 } else { 0.112 }
+    } else {
+        hero(lift,t-75.0)
+        water=if TALL { 0.61 } else { 0.724 }
+        halo=0.33
+    }
+    for at in [8.75f32,13.75,20.0,27.5,31.25,35.0,38.75,42.5,55.0,60.0,65.0,70.0,75.0] {
+        let x=std.f32.abs(t-at)
+        if x<0.158 { smear=1.0-ramp(x,0.0,0.158) }
+    }
+    finish(fx,t,halo,water,flare,1.0,smear,lens)
+}
+pub fn source(t: f32) needs { Studio } {
+    if t>=2.985 { encore(t-2.985); return }
+    bg(BLACK)
+    let a=ramp(t,0.0,0.27)
+    let x=if TALL { 86.0 } else { 101.0 }
+    let y=if TALL { 577.0 } else { 213.0 }
+    let ls=if TALL { 92.0 } else { 94.0 }
+    let sz=if TALL { 45.0 } else { 51.0 }
+    if TALL { mark(540.0,270.0,1.55*a,HOT,t) } else { mark(1515.0,390.0,2.34*a,HOT,t) }
+    mono("film/cut.blood",x,y-122.0,35.0,HOT,a)
+    rect(x,y-51.0,W-2.0*x,2.0,HOT,a*0.65)
+    let idx=0u64
+    for s in ["} else if t<75.0 {","    source(t-70.0)","} else {","    hero(lift,t-75.0)"] {
+        let age=t-0.258*idx.to_f32()
+        let n=std.f32.min(s.len().to_f32(),std.f32.max(age*103.0,0.0)).to_u64()
+        let row=y+ls*idx.to_f32()
+        if n>0 { mono(s[0..n],x,row,sz,if idx==3 { HOT } else { PINK }) }
+        if age>=0.0 && (age<0.258 || idx==3) {
+            rect(x+sz*0.852*n.to_f32(),row-6.0,20.0,sz+18.0,HOT,0.64+0.36*Math.sin(t*15.0))
+        }
+        idx+=1
+    }
+    if TALL {
+        headline("THIS AD RUNS",1060.0,859.0,128.0,PALE,t-0.72)
+        headline("ON BLOOD.",1284.0,899.0,158.0,HOT,t-1.01)
+    } else {
+        words("THIS AD RUNS",98.0,760.0,860.0,154.0,PALE,0,1.0,t-0.72)
+        words("ON BLOOD.",1015.0,760.0,804.0,154.0,HOT,0,1.0,t-1.01)
+    }
+}
+pub fn aside(lift: u32,t: f32) needs { Studio } {
+    bg(BLACK)
+    if t<2.5 {
+        if TALL {
+            caption("For everyone who",484.0,46.0,PINK,ramp(t,0.0,0.15))
+            caption("skipped straight to",603.0,45.0,PINK,ramp(t,0.12,0.34))
+            headline("THE",820.0,480.0,140.0,HOT,t-0.37)
+            headline("BENCHMARKS...",1030.0,930.0,167.0,HOT,t-0.53)
+        } else {
+            caption("For everyone who skipped straight to",303.0,47.0,PINK,ramp(t,0.0,0.19))
+            headline("THE BENCHMARKS...",491.0,1737.0,196.0,HOT,t-0.39)
+        }
+        return
+    }
+    program(lift)
+    param(lift,c"hero",2.0)
+    param(lift,c"portrait",if TALL { 1.0 } else { 0.0 })
+    param(lift,c"time",t-2.5)
+    param(lift,c"look",ramp(t,2.61,2.95)-ramp(t,3.46,3.91))
+    param(lift,c"blink",ramp(t,3.35,3.43)-ramp(t,3.49,3.59))
+    param(lift,c"walking",0.0);param(lift,c"stepPhase",0.0);param(lift,c"scan",0.0)
+    full()
+    program(0)
+    headline("hi.",if TALL { 1232.0 } else { 736.0 },if TALL { 320.0 } else { 286.0 },if TALL { 191.0 } else { 165.0 },PALE,t-2.60)
+}
+pub fn resident(t: f32) needs { Studio } {
+    bg(PINK)
+    let a=if TALL { 95.0 } else { 101.0 }
+    let x=if TALL { a } else { 1025.0 }
+    let y=if TALL { 896.0 } else { 281.0 }
+    let sz=if TALL { 127.0 } else { 111.0 }
+    let pad=if TALL { 146.0 } else { 132.0 }
+    mono("RAM AT 1.35 SECONDS",a,if TALL { 207.0 } else { 105.0 },if TALL { 36.0 } else { 39.0 },INK)
+    words("13.9%",a-9.0,if TALL { 352.0 } else { 225.0 },if TALL { 850.0 } else { 833.0 },if TALL { 261.0 } else { 312.0 },SCARLET,0,1.0,t)
+    words("LESS RAM",a,if TALL { 673.0 } else { 639.0 },if TALL { 794.0 } else { 810.0 },if TALL { 114.0 } else { 133.0 },INK,0,1.0,t-0.21)
+    for i in 0..24 {
+        let px=x+(i%6).to_f32()*pad
+        let py=y+(i/6).to_f32()*pad*0.72
+        let k=out((t-0.625-i.to_f32()*0.078125)/0.22)
+        rect(px,py,sz,sz*0.72,INK,0.09)
+        rect(px,py+(1.0-k)*sz*0.72,sz,sz*k*0.72,SCARLET)
+        if k>0.01 {
+            segment(px+0.31*sz,py+0.356*sz,px+0.45*sz,py+0.49*sz,6.7,PALE,k)
+            segment(px+0.45*sz,py+0.49*sz,px+0.703*sz,py+0.213*sz,6.7,PALE,k)
+        }
+    }
+    let b=ramp(t,2.47,2.84)
+    if TALL {
+        caption("Lower in all 24 pairs.",1373.0,39.0,SCARLET,b)
+        caption("Bloodbox   97.1 MiB",1504.0,32.0,INK)
+        caption("Glassbox  112.9 MiB",1579.0,32.0,INK)
+    } else {
+        mono("Lower in all 24 pairs.",x,736.0,39.0,SCARLET,b)
+        rect(a,885.0,W-2.0*a,2.0,INK,0.56)
+        mono("Median working set  /  Bloodbox 97.1 MiB  /  Glassbox 112.9 MiB  /  One PC",a,947.0,26.0,INK)
+    }
+}
+pub fn encore(t: f32) needs { Studio } {
+    bg(SCARLET)
+    let .Ok(wave) = try std.sys.Fs.read("cache/music.raw") else { assert false; return }
+    let num=if TALL { 109u64 } else { 193u64 }
+    let cy=if TALL { 1250.0 } else { 789.0 }
+    let h=if TALL { 353.0 } else { 209.0 }
+    let index=((72.985+t)*240.0).to_u64()
+    for i in 0..num {
+        let j=index+i-num/2
+        let amp=(wave[j-1].to_f32()+wave[j].to_f32()*2.0+wave[j+1].to_f32())/1020.0
+        let a=3.0+h*Math.sqrt(amp)*out(t/0.21)
+        let x=W*i.to_f32()/num.to_f32()
+        rect(x,cy-a,6.0,2.0*a,if i<=num/2 { PALE } else { INK },0.94)
+    }
+    if TALL {
+        caption("film/score.blood",301.0,42.0,INK)
+        words("Even the",92.0,496.0,880.0,172.0,PALE,2,1.0,t+0.24)
+        words("music.",99.0,746.0,872.0,213.0,PALE,2,1.0,t+0.08)
+    } else {
+        caption("film/score.blood",135.0,47.0,INK)
+        words("Even the music.",150.0,319.0,1600.0,218.0,PALE,2,1.0,t+0.18)
+    }
+}

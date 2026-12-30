@@ -1,0 +1,189 @@
+/// AFTER HOURS | 32 bars at 96 BPM. The lift's B flat opens the tune.
+namespace film
+priv const ROOTS: [f32;32] = [
+    31.0,31.0,27.0,29.0,31.0,34.0,27.0,29.0,
+    24.0,26.0,26.0,31.0,27.0,29.0,31.0,34.0,
+    27.0,36.0,26.0,26.0,31.0,26.0,27.0,29.0,
+    31.0,34.0,27.0,29.0,36.0,26.0,31.0,31.0
+]
+priv fn harmony(i: u64) -> [f32;5] {
+    let b=ROOTS[i]
+    if b==27.0 { [51.0,55.0,62.0,65.0,70.0] }
+    else if b==29.0 { [53.0,57.0,60.0,67.0,72.0] }
+    else if b==34.0 { [53.0,58.0,62.0,65.0,69.0] }
+    else if b==24.0 || b==36.0 { [51.0,55.0,60.0,62.0,67.0] }
+    else if b==26.0 && (i==10 || i==19 || i==29) { [50.0,54.0,60.0,63.0,69.0] }
+    else if b==26.0 { [50.0,57.0,60.0,65.0,69.0] }
+    else { [50.0,55.0,58.0,65.0,69.0] }
+}
+priv fn tune(mut a: Audio,bar: u64,part: u32,vol: f32,notes: [f32]) needs { Studio } {
+    for i in 0..(notes.len()/3) {
+        let beat=notes[3*i]
+        let key=notes[3*i+1]
+        let len=notes[3*i+2]
+        let t=BAR*bar.to_f32()+BEAT*beat
+        let v=vol*(if len<0.48 { 0.73 } else { 1.0 })
+        let bend=if part==4 && len>1.0 { -0.062 } else { 0.0 }
+        play(mut a,part,t,key,len,v,Math.sin(beat*3.25)*0.23,bend)
+        if part==4 { play(mut a,0,t,key+12.0,0.21,v*0.16,-0.39) }
+    }
+}
+priv fn theme(mut a: Audio) needs { Studio } {
+    tune(mut a,0,0,0.128,[0.1,82.0,1.0, 1.6,74.0,0.57, 2.52,77.0,0.54, 4.0,69.0,1.44, 6.5,70.0,0.45, 7.0,72.0,0.47])
+    let hook=[0.0f32,74.0,1.1, 1.5,69.0,0.38, 2.0,70.0,0.59, 2.75,77.0,0.40, 3.5,74.0,1.37, 5.5,72.0,0.43, 6.0,69.0,0.61, 7.0,65.0,0.68]
+    let answer=[0.0f32,67.0,1.33,1.75,70.0,0.36,2.5,74.0,0.61,3.25,72.0,0.38,3.75,70.0,1.6,6.0,65.0,0.5,6.75,69.0,0.34,7.25,72.0,0.54]
+    tune(mut a,2,0,0.149,hook)
+    tune(mut a,4,3,0.145,answer)
+    tune(mut a,6,0,0.121,[0.0,74.0,1.0,1.5,69.0,0.41,2.0,70.0,1.67,4.0,72.0,0.69,5.25,69.0,0.51,6.5,65.0,0.61])
+    tune(mut a,8,0,0.081,[0.0,79.0,1.5,1.5,75.0,1.0,3.5,74.0,1.3,6.0,69.0,0.81])
+    tune(mut a,10,5,0.14,[0.0,62.0,0.53,0.75,66.0,0.6,1.5,69.0,0.6,2.0,72.0,0.46,2.5,75.0,0.42,2.75,78.0,0.24,3.0,81.0,0.22])
+    tune(mut a,11,4,0.167,answer)
+    tune(mut a,13,4,0.164,[0.0,72.0,1.25,1.5,69.0,0.38,2.0,65.0,0.37,2.75,67.0,0.55,3.5,74.0,1.3,5.25,72.0,0.39,6.0,70.0,0.71,7.0,67.0,0.69])
+    tune(mut a,15,0,0.131,[0.5,77.0,0.59,1.25,74.0,0.6,2.0,69.0,1.0,3.0,70.0,0.79])
+    tune(mut a,16,4,0.181,hook)
+    tune(mut a,18,4,0.155,[0.0,69.0,1.0,1.5,65.0,0.51,2.5,62.0,0.54,3.5,66.0,1.3,5.0,69.0,0.61,5.75,75.0,0.46,6.5,74.0,0.67])
+    // The mock-serious interruption gets an isolated electric piano reply.
+    tune(mut a,21,3,0.138,[0.0,62.0,0.23,0.32,66.0,0.18,0.79,72.0,0.64])
+    tune(mut a,22,4,0.193,hook)
+    tune(mut a,24,4,0.193,answer)
+    tune(mut a,26,4,0.17,[0.0,82.0,0.64,0.75,81.0,0.31,1.5,77.0,0.51,2.0,74.0,0.96,3.5,72.0,1.29,5.0,69.0,0.55,6.0,67.0,0.81,7.0,65.0,0.56])
+    tune(mut a,28,0,0.124,[0.0,63.0,0.88,0.75,67.0,0.5,1.5,70.0,0.52,2.5,74.0,1.1,4.0,75.0,0.94,5.0,72.0,0.41,5.5,69.0,0.75,6.5,66.0,0.49])
+    tune(mut a,30,0,0.157,[0.0,74.0,1.0,1.5,69.0,0.43,2.0,70.0,0.82,2.75,77.0,0.32,3.5,79.0,1.7])
+}
+priv fn groove(mut a: Audio,mut lows: Audio,mut pump: Vec<f32>,i: u64) needs { Studio } {
+    let t=BAR*i.to_f32()
+    let key=ROOTS[i]
+    let big=(i>=11 && i<20) || (i>=22 && i<=27)
+    let broken=i<8 && i>=3
+    let end=i==7 || i==19 || i==27
+    if !big && !broken {
+        if i==2 || i==8 || i==10 || i==28 || i==30 {
+            kick(mut a,t,0.64)
+            play(mut lows,2,t+0.055,key,if i==30 { 4.78 } else { 2.59 },0.25)
+        }
+        if i==10 || i==21 || i==29 {
+            for n in 0..6 {
+                let f=n.to_f32()
+                snap(mut a,t+BEAT*(2.0+f*0.25),0.072+f*0.049)
+            }
+        }
+        return
+    }
+    let hits=if broken { if i%2==0 { [0.0f32,1.5,2.75,9.0] } else { [0.0f32,1.75,2.5,3.5] } } else { [0.0f32,1.0,2.0,3.0] }
+    for k in hits {
+        if k>=4.0 || (end && k>=3.0) { continue }
+        let at=t+BEAT*k
+        kick(mut a,at,if k==0.0 { 0.75 } else { 0.63 })
+        let id=(at*SR).to_u64()
+        for q in 0..19000 {
+            let u=q.to_f32()/SR
+            pump[id+q]=0.68*sat(u*460.0)*Math.exp(-u*8.75)
+        }
+    }
+    for s in [1.0f32,3.0] {
+        snap(mut a,t+BEAT*s+0.009,if big { 0.534+0.052*Math.sin(t+s) } else { 0.417 })
+        if i%2==0 { relay(mut a,t+BEAT*(s+0.77),0.37,-0.54) }
+    }
+    for n in 0..16 {
+        let f=n.to_f32()
+        let upbeat=n%4==2
+        let at=t+BEAT*f*0.25+(if n%2==1 { 0.014 } else { 0.0 })
+        if n%2==0 || (big && n%4==3 && (n>9 || i%2==1)) || n==13 {
+            let weight=if upbeat { 0.258 } else if n%2==0 { 0.116 } else { 0.102 }
+            hat(mut a,at,weight,big && upbeat && (n==6 || n==14 || i>=22),Math.cos(f*0.92)*0.59)
+        }
+    }
+    let line=if i%2==0 { [0.0f32,0.75,1.5,2.0,2.75,3.5] } else { [0.0f32,0.5,1.5,2.25,2.75,3.5] }
+    for j in 0..6 {
+        let k=line[j]
+        if end && k>2.75 { break }
+        let octave=j==1 || j==4
+        let note=if j==5 && i%2==1 { ROOTS[i+1]-1.0 } else if octave { key+12.0 } else { key }
+        let len=if j==0 { 0.45 } else if octave { 0.23 } else { 0.40 }
+        play(mut lows,2,t+k*BEAT+0.008,note,len,if octave { 0.179 } else { 0.365 },0.0,if j==0 { 0.12 } else { -0.02 })
+    }
+    if end { for j in 0..3 { let u=j.to_f32();tone(mut a,t+2.02+u*0.154,0.167,146.0-u*27.0,111.0,0.273,15.0,0.65-u*0.59) } }
+}
+pub fn music() -> u8 needs { Studio } {
+    let pad=bus()
+    let lead=bus()
+    let low=bus()
+    let drums=bus()
+    let pump=Vec.filled(LENGTH,0.0f32)
+    theme(mut lead)
+    for i in 0..32 {
+        let t=i.to_f32()*BAR
+        groove(mut drums,mut low,mut pump,i)
+        if i==20 || i==21 || i==31 { continue }
+        let chord=harmony(i)
+        let open=i>=11 && i<=19 || i>=22 && i<28
+        let soft_bar=i==8 || i==9 || i==28 || i==29
+        let strength=if i<2 { 0.092 } else if soft_bar { 0.074 } else if open { 0.149 } else { 0.128 }
+        for j in 0..5 {
+            let f=j.to_f32()
+            let spread=f*0.37-0.74
+            let d=if i==30 { 5.68 } else if i==19 || i==29 { 2.55 } else { 3.62 }
+            play(mut pad,1,t+0.018*f,chord[j],d,strength,spread)
+            play(mut lead,3,t+0.013*f,chord[j],1.57,if i<2 { 0.043 } else { 0.064 },-spread)
+            if open && i!=19 {
+                play(mut pad,3,t+1.551+0.008*f,chord[j],0.48,0.052,spread)
+            }
+        }
+        if (i>=3 && i<8) || open || i==29 {
+            let sequence=[0u64,2,1,4,2,3,0,2,1,3,4,1,2,4,1,3]
+            for j in 0..16 {
+                if (i==19 || i==29) && j>12 { break }
+                if !open && j%2==1 && i!=29 { continue }
+                let off=j.to_f32()*0.15625+if j%2==1 { 0.012 } else { 0.0 }
+                let plus=if j%5==0 { 12.0 } else { 0.0 }
+                play(mut pad,5,t+off,chord[sequence[j]]+plus,0.26,if j%3==0 { 0.162 } else { 0.092 },Math.sin(off*7.7)*0.74)
+            }
+        }
+    }
+    // Offbeat counterline over the last statement, answered an octave above.
+    for b in [22u64,24,26] {
+        let cc=harmony(b)
+        for j in 0..4 {
+            let k=[2u64,3,1,2]
+            play(mut pad,0,b.to_f32()*BAR+(0.49+j.to_f32())*BEAT,cc[k[j]]+12.0,0.28,0.056,if j%2==0 { -0.65 } else { 0.65 })
+        }
+    }
+    chamber(mut lead,0.171,0.246)
+    chamber(mut pad,0.112,0.092)
+    for i in 0..LENGTH {
+        let t=i.to_f32()/SR
+        let envelope=1.0-0.975*(ramp(t,49.43,49.98)-ramp(t,52.28,52.50))
+        let air=1.0-0.93*(ramp(t,49.29,49.98)-ramp(t,54.33,55.10))
+        let level=1.0-ramp(t,78.22,79.98)
+        let bed=(1.0-pump[i])*air
+        let l=(1.027*lead.left[i]*envelope+bed*(0.747*pad.left[i]+low.left[i])+drums.left[i])
+        let r=(1.027*lead.right[i]*envelope+bed*(0.747*pad.right[i]+low.right[i])+drums.right[i])
+        drums.left[i]=soft(1.22*l)*level
+        drums.right[i]=soft(1.22*r)*level
+    }
+    // Slow the final groove to a stop at the cut to the benchmark gag.
+    let start=2376000u64
+    for n in 0..24000 {
+        let k=start+23999-n
+        let l=23999-n
+        let v=l.to_f32()/24000.0
+        let r=24000.0*(v-0.32*v*v*v)
+        let h=start+r.to_u64()
+        let a=r-r.to_u64().to_f32()
+        let f=1.0-ramp(v,0.72,0.994)
+        drums.left[k]=mix(drums.left[h],drums.left[h+1],a)*f
+        drums.right[k]=mix(drums.right[h],drums.right[h+1],a)*f
+    }
+    // A peak envelope at 240 Hz drives the waveform on the music title.
+    let wave=Vec.filled(19200,0u8)
+    for n in 0..19200 {
+        let peak=0.0f32
+        for q in 0..200 {
+            let j=n*200+q
+            peak=std.f32.max(peak,std.f32.abs(drums.left[j]+drums.right[j])*0.5)
+        }
+        wave[n]=(sat(peak)*255.0).to_u8()
+    }
+    if (try std.sys.Fs.write("cache/music.raw",wave)) is .Err(_) { return 1 }
+    export_pcm(mut drums,"music.f32")
+}
