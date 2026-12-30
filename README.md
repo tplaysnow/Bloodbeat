@@ -73,3 +73,9 @@ python -m unittest discover -s tests -v
 The tests need no GPU. The reference command checks all 44 preserved source files, plays the historic arrangement through the current synth at 96 BPM and compares the raw music, original effects and finished stereo master byte for byte. Build versions can affect exact audio matches. Investigate differences before changing a fingerprint.
 
 To reproduce the original film with its original tools in a temporary copy, run `.\bloodbeat.ps1 reference --render both`. The [original production notes](reference/after-hours/README.md) explain its shots, score and measurement scope. This archive path uses the original mix and renderer. It is independent of the new project templates.
+
+## License
+
+Copyright © 2026 TPlaysNow
+
+Bloodbeat is free software. You can redistribute it and modify it under the [GNU General Public License, version 3](LICENSE) (`GPL-3.0-only`). It comes without any warranty, including the implied warranties of merchantability and fitness for a particular purpose.
