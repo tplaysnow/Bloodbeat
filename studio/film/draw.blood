@@ -1,0 +1,97 @@
+/// All coordinates depend on the selected orientation. Faces use their actual advances.
+namespace film
+pub const RED: u32 = 0xff2837
+pub const HOT: u32 = 0xff4935
+pub const INK: u32 = 0x310815
+pub const BLACK: u32 = 0x080305
+pub const PINK: u32 = 0xffd9d2
+pub const PALE: u32 = 0xffeae0
+pub const WINE: u32 = 0x640f21
+pub const SCARLET: u32 = 0xe3132e
+pub fn ink(c: u32,a: f32 = 1.0) needs { GL } {
+    GL.color(((c >> 16) & 255).to_f32()/255.0,((c >> 8) & 255).to_f32()/255.0,(c & 255).to_f32()/255.0,sat(a))
+}
+pub fn rect(x: f32,y: f32,w: f32,h: f32,c: u32,a: f32 = 1.0) needs { GL } {
+    GL.disable(3553); ink(c,a); quad(x,y,w,h)
+}
+pub fn window(x: f32,y: f32,w: f32,h: f32) needs { GL } {
+    GL.enable(3089)
+    GL.clip(x.to_i32(),y.to_i32(),std.f32.max(0.0,w).to_i32(),std.f32.max(0.0,h).to_i32())
+}
+pub fn unclip() needs { GL } { GL.disable(3089) }
+pub fn frame(x: f32,y: f32,w: f32,h: f32,k: f32,c: u32,a: f32 = 1.0) needs { GL } {
+    rect(x,y,w,k,c,a); rect(x,y+h-k,w,k,c,a); rect(x,y,k,h,c,a); rect(x+w-k,y,k,h,c,a)
+}
+pub fn segment(x: f32,y: f32,x2: f32,y2: f32,k: f32,c: u32,a: f32 = 1.0) needs { Studio } {
+    let (dx,dy)=(x2-x,y2-y)
+    let len=Math.sqrt(dx*dx+dy*dy)
+    if len<0.01 { return }
+    let (u,v)=(dy*k*0.5/len,-dx*k*0.5/len)
+    GL.disable(3553);ink(c,a);GL.begin(7)
+    spot(x+u,y+v,0.0,0.0);spot(x-u,y-v,0.0,0.0);spot(x2-u,y2-v,0.0,0.0);spot(x2+u,y2+v,0.0,0.0)
+    GL.end()
+}
+pub fn disk(x: f32,y: f32,r: f32,c: u32,a: f32 = 1.0) needs { Studio } {
+    GL.disable(3553);ink(c,a);GL.begin(6)
+    spot(x,y,0.0,0.0)
+    for i in 0..=64 { let t = i.to_f32()*0.09817477;spot(x+Math.cos(t)*r,y+Math.sin(t)*r,0.0,0.0) }
+    GL.end()
+}
+pub fn grad(y: f32,h: f32,c: u32,a: f32,b: f32) needs { GL } {
+    GL.disable(3553);GL.begin(7)
+    ink(c,a);spot(0.0,y,0.0,0.0);spot(W,y,0.0,0.0)
+    ink(c,b);spot(W,y+h,0.0,0.0);spot(0.0,y+h,0.0,0.0)
+    GL.end()
+}
+pub fn bg(c: u32) needs { GL } { rect(0.0,0.0,W,H,c) }
+pub fn texture(id: u32) needs { GL } { GL.enable(3553);GL.bind(3553,id) }
+pub fn picture(id: u32,x: f32,y: f32,w: f32,a: f32 = 1.0) needs { GL } {
+    texture(id);ink(0xffffff,a);quad(x,y,w,w*0.65)
+}
+pub fn adv(i: u64,f: u32) -> f32 {
+    if f==1 { ADV1[i] } else if f==2 { ADV2[i] } else { ADV0[i] }
+}
+/// Optional cascade gives the letters a single accelerating entrance, with an individual settling time.
+pub fn words(s: str,x: f32,y: f32,w: f32,h: f32,c: u32,f: u32 = 0,a: f32 = 1.0,age: f32 = 10.0,track: f32 = -7.0) needs { Studio } {
+    if s.len()==0 || a<=0.0 { return }
+    let width=0.0
+    for i in 0..s.len() { width+=adv(s.byte(i).to_u64()-32,f)+track }
+    let (sx,sy)=(w/(width-track),h/(if f==1 { 214.0 } else { 220.0 }))
+    let left=x
+    texture(1+f)
+    for i in 0..s.len() {
+        let k=s.byte(i).to_u64()-32
+        let t=age-0.245*i.to_f32()/s.len().to_f32()
+        let up=out(t/0.38)
+        let pos=left-42.0*sx
+        if k!=0 && t>0.0 {
+            ink(c,a*sat(t*8.0))
+            let crop=if f==2 { 0.787 } else { 1.0 }
+            quad(pos,y+h-310.0*sy+h*(1.0-up)*0.67,416.0*sx,416.0*sy*crop,(k%12).to_f32()/12.0,(k/12).to_f32()/8.0,1.0/12.0,0.125*crop)
+        }
+        left+=(adv(k,f)+track)*sx
+    }
+}
+pub fn mono(s: str,x: f32,y: f32,h: f32,c: u32,a: f32 = 1.0) needs { Studio } {
+    words(s,x,y,h*0.852*s.len().to_f32(),h,c,1,a,10.0,0.0)
+}
+pub fn caption(s: str,y: f32,h: f32,c: u32,a: f32 = 1.0) needs { Studio } {
+    mono(s,W*0.5-h*0.426*s.len().to_f32(),y,h,c,a)
+}
+pub fn load_images() needs { Studio } {
+    for n in 0..3 { load(n.to_u32()+1,"type$n",4992,3328) }
+    load_project()
+}
+pub fn finish(fx: u32,t: f32,halo: f32,water: f32,flash: f32,light: f32,blur: f32,optic: f32) needs { GL } {
+    GL.disable(3042)
+    GL.disable(3553)
+    configure(90)
+    GL.grab(3553,0,0x8058,0,0,W.to_i32(),H.to_i32(),0)
+    GL.op(GL.proc(c"glGenerateMipmap"),3553)
+    program(fx)
+    param(fx,c"time",t);param(fx,c"bpm",60.0/BEAT);param(fx,c"halation",halo);param(fx,c"water",water)
+    param(fx,c"flare",flash);param(fx,c"level",light);param(fx,c"swipe",blur)
+    param(fx,c"optic",optic);param(fx,c"fringe",optic)
+    full()
+    program(0)
+}

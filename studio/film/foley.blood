@@ -1,0 +1,100 @@
+/// Sample-accurate stereo effects. Run with --sound to write interleaved f32 PCM.
+namespace film
+const SR: f32 = 48000.0
+const TAU: f32 = 6.2831853
+struct Audio {
+    left: Vec<f32>
+    right: Vec<f32>
+    seed: u32 = 410655
+}
+@overflow(wrap)
+fn noise_sample(mut a: Audio) -> f32 {
+    a.seed=a.seed*1664525+1013904223
+    (a.seed >> 8).to_f32()/8388608.0-1.0
+}
+fn add_sample(mut a: Audio,j: u64,value: f32,pan: f32) {
+    a.left[j]+=value*(1.0-pan*0.71)
+    a.right[j]+=value*(1.0+pan*0.71)
+}
+fn tone(mut a: Audio,at: f32,dur: f32,hz: f32,fall: f32,peak: f32,decay: f32,pan: f32 = 0.0,attack: f32 = 0.003) needs { Studio } {
+    let start=(SR*at).to_u64()
+    let n=(SR*dur).to_u64()
+    let p: f32 = 0.0
+    for i in 0..n {
+        if start+i>=LENGTH { break }
+        let t=i.to_f32()/SR
+        let env=sat(t/attack)*sat((dur-t)/0.015)*Math.exp(-decay*t)
+        let freq=hz+fall*Math.exp(-t*26.0)
+        p+=freq*TAU/SR
+        if p>TAU { p-=TAU }
+        add_sample(mut a,start+i,Math.sin(p)*env*peak,pan)
+    }
+}
+/// Filtered air and mechanical transients, swept across the stereo field.
+fn air(mut a: Audio,at: f32,dur: f32,peak: f32,shape: f32,lp: f32,pan: f32 = 0.0,move_by: f32 = 0.0) needs { Studio } {
+    let start=(SR*at).to_u64()
+    let n=(SR*dur).to_u64()
+    let lo: f32 = 0.0
+    let hi: f32 = 0.0
+    for i in 0..n {
+        if start+i>=LENGTH { break }
+        let u=i.to_f32()/n.to_f32()
+        let k=if u<shape { u/shape } else { (1.0-u)/(1.0-shape) }
+        let q=lp*(0.3+0.7*k*k)
+        lo+=q*(noise_sample(mut a)-lo)
+        hi+=q*0.19*(lo-hi)
+        add_sample(mut a,start+i,(lo-hi)*k*k*peak,pan+u*move_by)
+    }
+}
+fn relay(mut a: Audio,t: f32,k: f32,p: f32) needs { Studio } {
+    air(mut a,t,0.048,0.294*k,0.024,0.58,p)
+    tone(mut a,t,0.049,890.0+250.0*p,1350.0,0.097*k,92.0,p,0.00025)
+    tone(mut a,t,0.102,269.0,-59.0,0.103*k,51.0,p)
+    air(mut a,t+0.023,0.061,0.19*k,0.017,0.33,p)
+}
+fn thump(mut a: Audio,t: f32,k: f32,base: f32) needs { Studio } {
+    tone(mut a,t,0.91,base,118.0,k*0.5,6.4)
+    tone(mut a,t,0.52,base*2.1,186.0,k*0.156,10.2)
+    air(mut a,t,0.56,k*1.2,0.011,0.014)
+    air(mut a,t,0.12,k*0.34,0.009,0.34)
+}
+fn pass(mut a: Audio,t: f32,pan: f32,k: f32) needs { Studio } {
+    air(mut a,t-0.406,0.794,0.47*k,0.51,0.093,-pan,2.0*pan)
+    air(mut a,t-0.232,0.438,0.25*k,0.56,0.22,-pan,1.8*pan)
+    thump(mut a,t,k,45.8+pan*12.0)
+}
+fn chirp(mut a: Audio,at: f32,len: f32,lo: f32,hi: f32,level: f32,pan: f32) needs { Studio } {
+    let start=(SR*at).to_u64()
+    let n=(SR*len).to_u64()
+    let phase: f32 = 0.0
+    for i in 0..n {
+        let u=i.to_f32()/n.to_f32()
+        let f=mix(lo,hi,smooth(u))
+        phase+=TAU*f/SR
+        if phase>TAU { phase-=TAU }
+        let env=Math.sin(3.1415926*u)
+        let sample=Math.sin(phase+0.27*Math.sin(2.0*phase))
+        if start+i<LENGTH { add_sample(mut a,start+i,sample*env*env*level,pan) }
+    }
+}
+pub fn foley() -> u8 needs { Studio } {
+    let a=Audio { left: Vec.filled(LENGTH,0.0f32), right: Vec.filled(LENGTH,0.0f32) }
+    effects(mut a)
+    export_pcm(mut a,"effects.f32")
+}
+pub fn export_pcm(mut mixdown: Audio,name: str) -> u8 needs { Studio } {
+        let pcm=Vec.filled(LENGTH*8,0u8)
+        for i in 0..LENGTH {
+            if name=="effects.f32" && i>4301 {
+                let l=mixdown.left[i-2837]
+                let r=mixdown.right[i-4301]
+                mixdown.left[i]+=l*0.133+r*0.216
+                mixdown.right[i]+=r*0.119+l*0.208
+            }
+            let gain=sat((LENGTH-i).to_f32()/9100.0)
+            std.bytes.store_u32_le_slice(mut pcm,i*8,(mixdown.left[i]*gain).to_bits())
+            std.bytes.store_u32_le_slice(mut pcm,i*8+4,(mixdown.right[i]*gain).to_bits())
+        }
+        if (try std.sys.Fs.write(name,pcm)) is .Ok(_) { return 0 }
+        1
+}

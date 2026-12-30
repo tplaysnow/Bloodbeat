@@ -1,0 +1,118 @@
+/// Scenes use normalized time and screen-relative texture coordinates.
+/// Titles, UI and highlights all move in the same coordinate space as their source.
+namespace film
+fn centered(s: str,y: f32,height: f32,col: u32,a: f32) needs { Studio } {
+    if s.len()==0 { return }
+    let h=std.f32.min(height,W*0.873/(s.len().to_f32()*0.852))
+    caption(s,y,h,col,a)
+}
+fn display(s: str,y: f32,height: f32,col: u32,age: f32) needs { Studio } {
+    let w=std.f32.min(W*0.88,height*0.835*s.len().to_f32())
+    words(s,(W-w)*0.5,y,w,height,col,0,1.0,age,-4.0)
+}
+fn waveform(t: f32,wave: [u8],cy: f32,h: f32) needs { Studio } {
+    let count=if TALL { 99u64 } else { 167u64 }
+    let step=W*0.82/count.to_f32()
+    for i in 0..count {
+        let j=(t*240.0).to_i64()+i.to_i64()-(count/2).to_i64()
+        if j<0 || j>=wave.len().to_i64() { continue }
+        let v=wave[j.to_u64()].to_f32()/255.0
+        let half=1.5+h*v
+        rect(W*0.09+step*i.to_f32(),cy-half,step*0.51,2.0*half,if i<=count/2 { PALE } else { ACCENT })
+    }
+}
+fn orbit(sky: u32,t: f32,u: f32,v: f32) needs { Studio } {
+    program(sky)
+    param(sky,c"time",t);param(sky,c"energy",v);param(sky,c"progress",u)
+    param(sky,c"portrait",if TALL { 1.0 } else { 0.0 })
+    param(sky,c"phase",t/BEAT)
+    param(sky,c"red",((ACCENT>>16)&255).to_f32()/255.0)
+    param(sky,c"green",((ACCENT>>8)&255).to_f32()/255.0)
+    param(sky,c"blue",(ACCENT&255).to_f32()/255.0)
+    full();program(0)
+}
+fn stage(lift: u32,t: f32,glasses: bool) needs { Studio } {
+    program(lift)
+    param(lift,c"hero",if glasses { 2.0 } else { 1.0 })
+    param(lift,c"portrait",if TALL { 1.0 } else { 0.0 })
+    param(lift,c"time",t)
+    param(lift,c"look",ramp(t,0.5,0.93)-ramp(t,2.2,2.65))
+    param(lift,c"blink",ramp(t,1.37,1.46)-ramp(t,1.56,1.72))
+    param(lift,c"walking",0.0);param(lift,c"stepPhase",0.0);param(lift,c"scan",0.0)
+    full();program(0)
+}
+fn focus(id: u32,aspect: f32,fx: f32,fy: f32,zoom: f32,u: f32) needs { Studio } {
+    let tx=0.055*W
+    let ty=if TALL { H*0.309 } else { H*0.293 }
+    let w=W-2.0*tx
+    let h=if TALL { H*0.454 } else { H*0.582 }
+    let a=ramp(u,0.19,0.70)
+    let fit=std.f32.min(w,h*aspect)
+    let sw=fit*mix(1.0,zoom,a)
+    let sh=sw/aspect
+    let dx=std.f32.max(0.0,(sw-w)*0.5)
+    let dy=std.f32.max(0.0,(sh-h)*0.5)
+    let left=W*0.5-sw*0.5+std.f32.max(-dx,std.f32.min(dx,(0.5-fx)*sw*a))
+    let top=ty+(h-sh)*0.5+std.f32.max(-dy,std.f32.min(dy,(0.5-fy)*sh*a))
+    window(tx,ty,w,h)
+    texture(id);ink(0xffffff)
+    quad(left,top,sw,sh)
+    if zoom>1.01 && u>0.59 {
+        let x=left+sw*fx
+        let y=top+sh*fy
+        let k=ramp(u,0.59,0.74)
+        let r=19.0+23.0*(1.0-k)
+        for i in 0..56 {
+            let p=i.to_f32()*0.1122
+            segment(x+r*Math.sin(p),y+r*Math.cos(p),x+r*Math.sin(p+0.113),y+r*Math.cos(p+0.113),3.0,ACCENT,k)
+        }
+    }
+    unclip()
+}
+pub fn scene(t: f32,begin: f32,end: f32,kind: str,title: str,sub: str,id: u32,ratio: f32,x: f32,y: f32,zoom: f32,lift: u32,sky: u32,fx: u32,wave: [u8]) needs { Studio } {
+    let age=t-begin
+    let u=sat(age/(end-begin))
+    let v=wave[(t*240.0).to_u64()].to_f32()/255.0
+    let water=0.0f32
+    let halo=0.113f32
+    let reveal=ramp(age,0.23,0.56)
+    let h=if TALL { 151.0 } else { 202.0 }
+    GL.enable(3042)
+    if kind=="orbit" {
+        orbit(sky,t,u,v)
+        display(title,H*0.609,h*0.81,PALE,age)
+        centered(sub,H*0.805,36.0,ACCENT,reveal)
+        waveform(t,wave,H*0.910,48.0)
+    } else if kind=="demo" {
+        bg(BLACK)
+        display(title,H*(if TALL { 0.139 } else { 0.057 }),if TALL { 126.0 } else { 142.0 },ACCENT,age)
+        focus(id,ratio,x,y,zoom,u)
+        centered(sub,H*(if TALL { 0.798 } else { 0.908 }),37.0,PALE,reveal)
+        halo=0.064
+    } else if kind=="lift" {
+        intro(lift,0.24+5.74*u)
+        grad(H*0.61,H*0.39,BLACK,0.0,0.94)
+        centered(title,H*0.737,49.0,PALE,ramp(age,0.07,0.21))
+        centered(sub,H*0.822,37.0,PINK,reveal)
+    } else if kind=="aside" || kind=="end" {
+        let joke=kind=="aside"
+        stage(lift,4.1*u,joke)
+        let y0=if joke { 0.666 } else if TALL { 0.48 } else { 0.434 }
+        display(title,H*y0,if joke { h*0.69 } else { h*1.065 },if joke { PALE } else { ACCENT },age)
+        centered(sub,H*(if joke { 0.846 } else { 0.793 }),39.0,PALE,reveal)
+        if !joke { water=if TALL { 0.61 } else { 0.69 } }
+        halo=0.26
+    } else if kind=="stat" {
+        bg(PINK)
+        display(title,H*0.33,h*1.16,SCARLET,age)
+        centered(sub,H*0.684,45.0,INK,reveal)
+        rect(0.1*W,H*0.78,W*0.8*out(age/1.19),5.0,INK)
+    } else {
+        bg(BLACK)
+        display(title,H*0.316,h,ACCENT,age)
+        centered(sub,H*0.635,42.0,PALE,reveal)
+        if kind=="wave" { waveform(t,wave,H*0.751,H*0.095) }
+    }
+    let blur=if begin<0.001 { 0.0 } else { 1.0-ramp(age,0.0,0.124) }
+    finish(fx,t,halo,water,0.0,1.0,blur,0.38)
+}
