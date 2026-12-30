@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "mode": "music-video",
+  "bpm": 100,
+  "bars": 8,
+  "accent": "FF384C",
+  "musicGain": 0.76,
+  "effectsGain": 0.58,
+  "scenes": [
+    {
+      "beat": 0,
+      "kind": "orbit",
+      "title": "First Light",
+      "sub": "BLOODBEAT   /   01"
+    },
+    {
+      "beat": 12,
+      "kind": "wave",
+      "title": "Hold still.",
+      "sub": ""
+    },
+    {
+      "beat": 16,
+      "kind": "orbit",
+      "title": "",
+      "sub": ""
+    },
+    {
+      "beat": 24,
+      "kind": "orbit",
+      "title": "First Light",
+      "sub": "WRITTEN IN BLOOD"
+    }
+  ],
+  "fx": []
+}
