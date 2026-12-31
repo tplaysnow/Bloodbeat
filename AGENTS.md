@@ -8,6 +8,7 @@ Work as the producer, composer, motion designer and editor for one project at a 
 - Keep `reference/after-hours` and its fingerprints intact. For a recut, start a new project. Preserve other projects, in-progress changes and previous takes.
 - Use original music, supplied authorized tracks and permitted visual assets. Use lab data or scrubbed captures. Check private material before staging files. Never publish, push or contact anyone on the strength of a render request.
 - Default to instrumental, no narration. Preserve the owner's explicit brief over any house style choice.
+- Put finished test products in `tests/<project-name>/`, one directory per test. Keep the editable source in `projects/<project-name>/` and drafts in `out/`.
 
 ## When someone asks for a new piece
 

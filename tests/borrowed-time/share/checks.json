@@ -1,0 +1,26 @@
+{
+  "frames": 10800,
+  "seconds": 180,
+  "checks": [
+    {
+      "file": "Borrowed-Time-Wide-Share.mp4",
+      "sha256": "cb2b3f5a3ded57b759a8d588404bb851054569fe4890903c87cbd9699ef2c896",
+      "bytes": 91941470,
+      "LUFS": -12.3,
+      "truePeak": -1.1,
+      "notes": [],
+      "audioDigest": "SHA256=5df187eef891a5d64975b88e0a0c6c83e74c14c2e09dd4ba7c9faacd8bcf6bfe"
+    },
+    {
+      "file": "Borrowed-Time-Vertical-Share.mp4",
+      "sha256": "896b011b51b61a9fdd36b73e7f04176acc53ecc1b9221bcb7d9a50e2bd976da7",
+      "bytes": 91724331,
+      "LUFS": -12.3,
+      "truePeak": -1.1,
+      "notes": [
+        "Review near-black interval 95.866667 black_end:97.5 black_duration:1.633333"
+      ],
+      "audioDigest": "SHA256=5df187eef891a5d64975b88e0a0c6c83e74c14c2e09dd4ba7c9faacd8bcf6bfe"
+    }
+  ]
+}

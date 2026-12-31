@@ -1,0 +1,48 @@
+{
+  "bpm": 128,
+  "seconds": 180,
+  "frames": 10800,
+  "rate": 48000,
+  "checks": [
+    {
+      "file": "Borrowed-Time.wav",
+      "sha256": "95353747084b68faf40c3bd29a3e5641eb139daba4e728e90e991246fd9d2572",
+      "bytes": 51840102,
+      "LUFS": -12.3,
+      "truePeak": -1.8,
+      "notes": []
+    },
+    {
+      "file": "Borrowed-Time.mp3",
+      "sha256": "1c00475bb19bb83c87abd74fb48ff0c5856d3c2a887f66e149706bbd24082ed0",
+      "bytes": 7490069,
+      "LUFS": -12.4,
+      "truePeak": -1.8,
+      "notes": []
+    },
+    {
+      "file": "Borrowed-Time-Wide.mp4",
+      "sha256": "346b47e2f6485dd453628fb9b2ed0f19490d5ff20920c23db7a0901557230055",
+      "bytes": 412014139,
+      "LUFS": -12.3,
+      "truePeak": -1.1,
+      "notes": [],
+      "audioDigest": "SHA256=5df187eef891a5d64975b88e0a0c6c83e74c14c2e09dd4ba7c9faacd8bcf6bfe"
+    },
+    {
+      "file": "Borrowed-Time-Vertical.mp4",
+      "sha256": "c49af92b5f062c244544b8301e130c79f1c236ac46e605334c4770a093c4d18c",
+      "bytes": 411997086,
+      "LUFS": -12.3,
+      "truePeak": -1.1,
+      "notes": [
+        "Review near-black interval 95.866667 black_end:97.5 black_duration:1.633333"
+      ],
+      "audioDigest": "SHA256=5df187eef891a5d64975b88e0a0c6c83e74c14c2e09dd4ba7c9faacd8bcf6bfe"
+    }
+  ],
+  "sleeve": {
+    "file": "Borrowed-Time-Cover.jpg",
+    "sha256": "52efa547ae12bbdd9cce4347491954b8705c05a45bfe562d9d7629b678548845"
+  }
+}

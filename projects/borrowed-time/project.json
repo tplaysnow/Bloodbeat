@@ -1,0 +1,300 @@
+{
+  "version": 1,
+  "mode": "music-video",
+  "bpm": 128,
+  "bars": 96,
+  "accent": "FF4C17",
+  "musicGain": 0.84,
+  "effectsGain": 0.58,
+  "scenes": [
+    {
+      "beat": 0,
+      "kind": "type",
+      "title": "BORROWED",
+      "sub": "TIME"
+    },
+    {
+      "beat": 8,
+      "kind": "type",
+      "title": "THREE",
+      "sub": "MINUTES"
+    },
+    {
+      "beat": 16,
+      "kind": "type",
+      "title": "TILL",
+      "sub": "MORNING"
+    },
+    {
+      "beat": 24,
+      "kind": "type",
+      "title": "STAY",
+      "sub": "WITH ME"
+    },
+    {
+      "beat": 32,
+      "kind": "type",
+      "title": "WATCH",
+      "sub": "THE CLOCK"
+    },
+    {
+      "beat": 40,
+      "kind": "type",
+      "title": "GO",
+      "sub": "ROUND"
+    },
+    {
+      "beat": 48,
+      "kind": "type",
+      "title": "ROUND",
+      "sub": "AND ROUND"
+    },
+    {
+      "beat": 56,
+      "kind": "type",
+      "title": "ROUND",
+      "sub": "AND ROUND"
+    },
+    {
+      "beat": 64,
+      "kind": "type",
+      "title": "THE FLOOR",
+      "sub": "IS WARM"
+    },
+    {
+      "beat": 72,
+      "kind": "type",
+      "title": "THE SKY",
+      "sub": "IS BLUE"
+    },
+    {
+      "beat": 80,
+      "kind": "type",
+      "title": "THE NIGHT",
+      "sub": "IS ALMOST"
+    },
+    {
+      "beat": 88,
+      "kind": "type",
+      "title": "THROUGH",
+      "sub": ""
+    },
+    {
+      "beat": 96,
+      "kind": "type",
+      "title": "CAN WE",
+      "sub": "BORROW"
+    },
+    {
+      "beat": 104,
+      "kind": "type",
+      "title": "A LITTLE",
+      "sub": "MORE"
+    },
+    {
+      "beat": 112,
+      "kind": "type",
+      "title": "A LITTLE",
+      "sub": "MORE"
+    },
+    {
+      "beat": 120,
+      "kind": "type",
+      "title": "A LITTLE",
+      "sub": "MORE"
+    },
+    {
+      "beat": 128,
+      "kind": "type",
+      "title": "TIME",
+      "sub": "TIME"
+    },
+    {
+      "beat": 136,
+      "kind": "type",
+      "title": "ON BORROWED",
+      "sub": "TIME"
+    },
+    {
+      "beat": 144,
+      "kind": "type",
+      "title": "TIME",
+      "sub": "TIME"
+    },
+    {
+      "beat": 152,
+      "kind": "type",
+      "title": "ON BORROWED",
+      "sub": "TIME"
+    },
+    {
+      "beat": 160,
+      "kind": "type",
+      "title": "KEEP IT",
+      "sub": "MOVING"
+    },
+    {
+      "beat": 168,
+      "kind": "type",
+      "title": "MOVING",
+      "sub": "MOVING"
+    },
+    {
+      "beat": 176,
+      "kind": "type",
+      "title": "KEEP IT",
+      "sub": "MOVING"
+    },
+    {
+      "beat": 184,
+      "kind": "type",
+      "title": "TILL WE",
+      "sub": "LOSE IT"
+    },
+    {
+      "beat": 192,
+      "kind": "type",
+      "title": "IF THE",
+      "sub": "MUSIC"
+    },
+    {
+      "beat": 200,
+      "kind": "type",
+      "title": "STOPS",
+      "sub": ""
+    },
+    {
+      "beat": 208,
+      "kind": "type",
+      "title": "DO WE",
+      "sub": "HAVE TO"
+    },
+    {
+      "beat": 216,
+      "kind": "type",
+      "title": "GO",
+      "sub": "HOME?"
+    },
+    {
+      "beat": 224,
+      "kind": "type",
+      "title": "WAIT",
+      "sub": ""
+    },
+    {
+      "beat": 232,
+      "kind": "type",
+      "title": "GIVE US",
+      "sub": "ONE"
+    },
+    {
+      "beat": 240,
+      "kind": "type",
+      "title": "ONE MORE",
+      "sub": "MINUTE"
+    },
+    {
+      "beat": 248,
+      "kind": "type",
+      "title": "ONE MORE",
+      "sub": "MINUTE"
+    },
+    {
+      "beat": 256,
+      "kind": "type",
+      "title": "TIME",
+      "sub": "TIME"
+    },
+    {
+      "beat": 264,
+      "kind": "type",
+      "title": "ON BORROWED",
+      "sub": "TIME"
+    },
+    {
+      "beat": 272,
+      "kind": "type",
+      "title": "TIME",
+      "sub": "TIME"
+    },
+    {
+      "beat": 280,
+      "kind": "type",
+      "title": "ON BORROWED",
+      "sub": "TIME"
+    },
+    {
+      "beat": 288,
+      "kind": "type",
+      "title": "LET IT",
+      "sub": "SPIN"
+    },
+    {
+      "beat": 296,
+      "kind": "type",
+      "title": "SPIN",
+      "sub": "SPIN"
+    },
+    {
+      "beat": 304,
+      "kind": "type",
+      "title": "LET IT",
+      "sub": "SPIN"
+    },
+    {
+      "beat": 312,
+      "kind": "type",
+      "title": "TURN IT",
+      "sub": "BACK"
+    },
+    {
+      "beat": 320,
+      "kind": "type",
+      "title": "ONE",
+      "sub": "MORE"
+    },
+    {
+      "beat": 328,
+      "kind": "type",
+      "title": "ONE",
+      "sub": "MORE"
+    },
+    {
+      "beat": 336,
+      "kind": "type",
+      "title": "ONE",
+      "sub": "MORE"
+    },
+    {
+      "beat": 344,
+      "kind": "type",
+      "title": "ONE LAST",
+      "sub": "TIME"
+    },
+    {
+      "beat": 352,
+      "kind": "type",
+      "title": "THERE GOES",
+      "sub": "THE NIGHT"
+    },
+    {
+      "beat": 360,
+      "kind": "type",
+      "title": "HERE COMES",
+      "sub": "THE LIGHT"
+    },
+    {
+      "beat": 368,
+      "kind": "type",
+      "title": "BORROWED",
+      "sub": "TIME"
+    },
+    {
+      "beat": 376,
+      "kind": "type",
+      "title": "BORROWED",
+      "sub": "TIME"
+    }
+  ],
+  "fx": []
+}

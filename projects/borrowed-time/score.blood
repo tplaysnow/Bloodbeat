@@ -1,0 +1,428 @@
+/// BORROWED TIME  //  Bloodbeat  //  F# minor • 128
+/// The wristwatch, bass cabinet, piano and vowel lead are built here, sample by sample.
+namespace film
+
+fn hits(b: u64) -> bool {
+    b>=4 && b<94 && (b<48 || b>=60) && b!=31 && b!=63 && b!=47
+}
+fn floor_kick(mut a: Audio,at: f32,g: f32) needs { Studio } {
+    let start=(at*SR).to_u64()
+    let low=0.0f32
+    for i in 0..21200 {
+        let t=i.to_f32()/SR
+        if start+i>=LENGTH { break }
+        let ph=TAU*(49.5*t+2.45*(1.0-Math.exp(-34.0*t))+0.63*(1.0-Math.exp(-420.0*t)))
+        let p=soft(1.98*Math.sin(ph)+0.53*Math.sin(ph*2.0+0.29)*Math.exp(-8.7*t))
+        let n=noise_sample(mut a)
+        low+=0.38*(n-low)
+        let tap=(0.43*low+0.19*n+0.21*Math.sin(19760.0*t))*Math.exp(-458.0*t)
+        let k=sat(t*6000.0)*sat((0.437-t)*18.0)
+        let shape=(0.60+0.40*Math.exp(-t*40.0))*Math.exp(-t*5.8)
+        add_sample(mut a,start+i,(p*shape+tap)*g*k,0.0)
+    }
+}
+/// Rubber bass, midrange harmonics carry the line on small speakers.
+fn rubber(mut a: Audio,b: f32,k: f32,d: f32,g: f32,slide: f32) needs { Studio } {
+    let at=(b*BEAT*SR).to_u64()
+    let dur=BEAT*d+0.037
+    let pitch=hertz(k)/SR
+    let v=0.0f32
+    for i in 0..(dur*SR).to_u64() {
+        if at+i>=LENGTH { break }
+        let t=i.to_f32()/SR
+        let e=Math.exp(-t*18.0)
+        let env=sat(t/0.004)*sat((dur-t)/0.037)*Math.exp(-t*1.82)
+        v+=pitch*(1.0+slide*Math.exp(-t*27.0)+0.026*Math.exp(-t*104.0))
+        let ph=v*TAU
+        let fundamental=Math.sin(ph+0.35*e*Math.sin(ph*2.0))
+        let edge=Math.sin(ph*2.0+0.31+e*Math.sin(ph*2.0))*(0.39+e*0.31)
+        let growl=Math.sin(ph*3.0+0.6)*0.23+Math.sin(ph*4.0+0.18)*0.14
+        let p=soft(1.33*fundamental+edge+growl*(0.65+1.12*e))
+        add_sample(mut a,at+i,p*env*g,0.0)
+    }
+}
+/// A slightly detuned electric piano stack with stretched upper partials and hammer noise.
+fn felt(mut a: Audio,at: f32,key: f32,d: f32,g: f32,pan: f32) needs { Studio } {
+    let start=(at*SR).to_u64()
+    let dur=BEAT*d+0.234
+    let f=hertz(key)
+    let q=TAU*f
+    let airband=0.0f32
+    for i in 0..(dur*SR).to_u64() {
+        if start+i>=LENGTH { break }
+        let t=i.to_f32()/SR
+        let ph=t*q
+        let bright=Math.exp(-t*12.0)
+        let env=sat(t/0.0025)*sat((dur-t)/0.234)*Math.exp(-t*2.9)
+        let h=0.52*Math.sin(2.0017*ph+0.23)+0.25*Math.sin(3.007*ph-0.42)
+        let bed=0.62*Math.sin(ph+0.51*bright*Math.sin(1.994*ph))+0.43*Math.sin(1.0031*ph+0.11)
+        let edge=0.29*Math.sin(4.012*ph+0.32)+0.17*Math.sin(ph*6.016+0.18)+0.11*Math.sin(7.04*ph)
+        if i<3100 { airband+=0.32*(noise_sample(mut a)-airband) }
+        let val=bed+h*(0.32+0.68*bright)+bright*edge+0.32*airband*Math.exp(-t*105.0)
+        add_sample(mut a,start+i,g*env*val,pan)
+    }
+}
+/// Vowel-like hook with a fast pitch scoop, asymmetric vibrato, stereo unison and fifth partial bloom.
+fn vox(mut a: Audio,b: f32,key: f32,d: f32,g: f32,pan: f32,scoop: f32) needs { Studio } {
+    let start=(b*BEAT*SR).to_u64()
+    let dur=d*BEAT+0.084
+    let f=hertz(key)*TAU/SR
+    let phase=0.0f32
+    for i in 0..(dur*SR).to_u64() {
+        if start+i>=LENGTH { break }
+        let t=i.to_f32()/SR
+        let vibr=0.0057*Math.sin(32.84*t)*ramp(t,0.09,0.26)
+        phase+=f*(1.0+vibr+scoop*Math.exp(-t*40.0))
+        let u=phase
+        let v=Math.exp(-t*13.0)
+        let vowel=0.48+0.46*Math.sin(9.2*t+0.44)
+        let env=ramp(t,0.0,0.010)*sat((dur-t)/0.084)*(0.78+0.22*v)*Math.exp(-0.62*t)
+        let body=0.76*Math.sin(u+0.35*Math.sin(2.0*u)*v)+0.29*Math.sin(u*2.0-0.47)
+        let upper=(0.12+0.33*vowel)*Math.sin(u*3.0+0.27)+0.19*Math.sin(u*4.0)*vowel+0.19*Math.sin(5.0*u+1.3)*(1.0-vowel)+0.098*Math.sin(6.0*u)*v
+        let m=body+upper
+        let w=0.18+0.13*v
+        let j=start+i
+        a.left[j]+=g*env*(m*(1.0-pan)+w*Math.sin(u*0.995-0.35)+0.15*Math.sin(u*2.008))
+        a.right[j]+=g*env*(m*(1.0+pan)+w*Math.sin(u*1.005+0.35)+0.15*Math.sin(u*1.991))
+    }
+}
+fn brush(mut a: Audio,at: f32,duration: f32,gain: f32,pan: f32,rise: bool) needs { Studio } {
+    let start=(at*SR).to_u64()
+    let n=(duration*SR).to_u64()
+    let (low,hi,prev)=(0.0f32,0.0f32,0.0f32)
+    for i in 0..n {
+        if start+i>=LENGTH { break }
+        let u=i.to_f32()/n.to_f32()
+        let s=if rise { u } else { 1.0-u }
+        let env=s*s*sat((1.0-s)*210.0)
+        let noise=noise_sample(mut a)
+        low+=(0.09+0.78*env)*(noise-low)
+        hi+=(0.025+0.26*env)*(low-hi)
+        let x=(low-hi)*0.78+(noise-prev)*0.097
+        prev=noise
+        add_sample(mut a,start+i,x*gain*env,pan)
+    }
+}
+fn drums_at(mut drum: Audio,mut kit: Audio,mut room: Audio,b: u64) needs { Studio } {
+    let start=b.to_f32()*BAR
+    let drop=(b>=32 && b<47) || (b>=64 && b<88)
+    let roll=b==31 || b==63
+    let beat_on=hits(b)
+    let turn=b%8==7
+    let broken=b>=48 && b<60
+    if b<8 || broken || b>=88 {
+        for i in 0..4 {
+            let at=start+i.to_f32()*BEAT
+            let pan=if i%2==0 { -0.38 } else { 0.38 }
+            let amp=if b<4 || b==48 || b>=94 { 0.78 } else { 0.37 }
+            relay(mut room,at,amp,pan)
+            tone(mut kit,at,0.096,if i%2==0 { 1943.0 } else { 1370.0 },79.0,amp*0.091,93.0,pan,0.0004)
+        }
+    }
+    for i in 0..4 {
+        let at=start+i.to_f32()*BEAT
+        let weak=turn && i==3
+        let permit=beat_on && !weak && !(b==93 && i>0)
+        if permit {
+            floor_kick(mut drum,at,if b<8 || b>=60 && b<64 { 0.59 } else if drop { 0.772 } else { 0.68 })
+        }
+        if b==47 && i==0 { floor_kick(mut drum,at,0.71) }
+        if (i==1 || i==3) && !weak && beat_on && b<93 {
+            let g=if b<8 { 0.29 } else { 0.50 }
+            snap(mut kit,at+0.008,g)
+            air(mut kit,at-0.004,0.068,0.50*g,0.045,0.78,-0.45)
+            air(mut kit,at+0.016,0.087,0.51*g,0.022,0.68,0.53)
+            snap(mut room,at+0.024,g*0.37)
+            tone(mut kit,at+0.002,0.18,192.0,58.0,g*0.26,24.0)
+        }
+        if beat_on && !weak && b<93 {
+            let off=at+0.5*BEAT+0.002
+            let g=if drop { 0.30 } else if b>=8 { 0.24 } else { 0.15 }
+            hat(mut kit,off,g,true,0.18)
+            brush(mut kit,off+0.005,0.129,g*0.48,-0.51,false)
+            if b>=12 && b<92 {
+                hat(mut kit,at+0.001,0.075,false,-0.08)
+                brush(mut kit,at+0.282*BEAT,0.068,0.102,-0.6,false)
+                brush(mut kit,at+0.779*BEAT,0.065,if i%2==1 { 0.128 } else { 0.079 },0.57,false)
+            }
+            if drop && i%2==1 {
+                hat(mut kit,at+BEAT*0.775,0.127,false,-0.47)
+            }
+        }
+        if b>=56 && b<=59 {
+            brush(mut kit,at+0.5*BEAT,0.09,0.116,0.32,false)
+            if i%2==1 { snap(mut room,at+0.016,0.34) }
+        }
+    }
+    if beat_on && b>=8 && b<92 {
+        let beats=if b%2==0 { [0.781f32,1.50,2.272,3.785] } else { [0.281f32,1.773,2.5,3.272] }
+        for j in 0..4 {
+            if j==3 && turn { continue }
+            let off=start+beats[j]*BEAT
+            let pitch=[221.0f32,321.0,168.0,220.0][j]
+            let p=if j%2==0 { -0.44 } else { 0.39 }
+            let v=if j==2 { 0.115 } else { 0.076 }
+            tone(mut kit,off,0.18,pitch,pitch*0.28,v,26.0,p,0.001)
+            tone(mut room,off,0.16,pitch*2.35,52.0,v*0.57,44.0,-p)
+            air(mut kit,off,0.038,v,0.03,0.47,p)
+        }
+    }
+    if (b==30 || b==62 || roll) {
+        let n=if roll { 24u64 } else { 8u64 }
+        for j in 0..n {
+            let x=j.to_f32()
+            let k=if !roll { x*0.50 } else if j<8 { x*0.25 } else { 2.0+(x-8.0)*0.125 }
+            if roll && k>=3.0 || b==31 && j%3==1 || b==30 && j%2==0 { continue }
+            let amt=if roll { 0.22+0.098*k } else { 0.084+0.024*k }
+            snap(mut kit,start+k*BEAT,amt)
+            tone(mut room,start+k*BEAT,0.12,199.0+k*51.0,180.0,amt*0.36,24.0)
+        }
+    } else if turn && beat_on {
+        for j in 0..3 {
+            let k=j.to_f32()
+            tone(mut kit,start+(3.0+k*0.276)*BEAT,0.29,163.0-k*28.0,108.0,0.23,16.5,-0.48+0.46*k)
+            snap(mut room,start+(3.0+k*0.276)*BEAT,0.28)
+        }
+    }
+}
+fn bass_at(mut a: Audio,b: u64,key: f32,next: f32) needs { Studio } {
+    let base=b.to_f32()*4.0
+    let drop=(b>=32 && b<47) || (b>=64 && b<88)
+    if b<4 || b>=94 || b==31 || b==63 { return }
+    if b>=47 && b<60 {
+        if b>=49 && b<=58 { rubber(mut a,base,key,2.85,0.193,0.0) }
+        return
+    }
+    let offsets=if b%2==0 { [0.0f32,0.49,1.28,1.74,2.49,2.78,3.49,3.78] } else { [0.0f32,0.508,0.78,1.5,2.28,2.734,3.28,3.52] }
+    let lengths=if b%2==0 { [0.32f32,0.58,0.33,0.40,0.225,0.34,0.22,0.20] } else { [0.32f32,0.20,0.41,0.61,0.32,0.28,0.17,0.40] }
+    for i in 0..8 {
+        let off=offsets[i]
+        if b%8==7 && off>=3.0 || b==93 && i>0 || b>=60 && b<64 && i>4 { continue }
+        if !drop && (i==7 || i==5 || (b<8 && i==2)) { continue }
+        let up=i==5 || i==2 && b%2==1
+        let k=if i==7 && b%2==0 { next } else if up { key+12.0 } else if i==6 && b%4==3 { key+7.0 } else { key }
+        let g=if b<8 { 0.29 } else if up { 0.292 } else if drop { 0.469 } else { 0.411 }
+        rubber(mut a,base+off,k,lengths[i],g,if i==5 { -0.39 } else if i==7 { 0.112 } else { 0.0 })
+    }
+}
+/// The first two notes answer the high tick. The third note holds across beat two.
+fn motif(mut a: Audio,mut aux: Audio,b: u64,p: u64,notes: [f32],power: f32) needs { Studio } {
+    for i in 0..(notes.len()/3) {
+        let off=notes[i*3]
+        let key=notes[i*3+1]
+        let d=notes[i*3+2]
+        let q=4.0*b.to_f32()+off
+        let pan=0.081*Math.sin(2.79*q)
+        let g=if d>0.41 { 0.205 } else { 0.178 }
+        if b<4 || b>=48 && b<56 || b>=88 {
+            play(mut a,0,q*BEAT,key,d,g*power,pan,-0.008)
+            felt(mut aux,q*BEAT+0.02,key-12.0,d,0.081*power,-pan*5.0)
+        } else if b>=16 && b<24 {
+            play(mut a,5,q*BEAT,key,d,g*power*1.28,-pan,-0.028)
+            play(mut aux,3,q*BEAT+0.012,key-12.0,d,g*power*0.38,pan*4.1)
+        } else {
+            vox(mut a,q,key,d,g*power,pan,if i==0 { -0.162 } else if d>=0.5 { 0.061 } else { -0.047 })
+            play(mut aux,3,q*BEAT,key+12.0,d*0.64,g*power*0.34,-pan*6.0)
+            if b>=64 && b<88 {
+                play(mut aux,4,q*BEAT+0.007,key+0.101,d*0.92,g*power*0.40,-0.76)
+                play(mut aux,4,q*BEAT+0.012,key-0.097,d*0.91,g*power*0.40,0.76)
+            }
+            if b>=64 && b<88 && (i==0 || p==2 || d>0.5) {
+                play(mut aux,4,q*BEAT+0.016,key-12.0,d*1.18,g*power*0.72,pan*3.5)
+            }
+        }
+    }
+}
+fn theme(mut a: Audio,mut aux: Audio,b: u64,p: u64) needs { Studio } {
+    if (b>=24 && b<=30) || (b>=56 && b<=62) {
+        let note=[73.0f32,69.0,76.0,71.0,73.0,76.0,80.0,68.0][p]
+        let rising=b>52
+        let at=4.0*b.to_f32()
+        if rising && p<4 {
+            vox(mut a,at+0.50,note-12.0,1.79,0.127,-0.054,-0.17)
+            vox(mut a,at+2.5,note-5.0,0.47,0.083,0.12,-0.046)
+        }
+        for i in 0..8 {
+            let v=i.to_f32()
+            if p<4 && i%2==1 || p<6 && i==6 { continue }
+            let off=0.28+v*0.5
+            let d=if p>=5 { 0.18 } else { 0.38 }
+            let key=if i%3==1 || i==7 { note } else { note-12.0 }
+            play(mut a,4,(at+off)*BEAT,key,d,(0.079+p.to_f32()*0.017),0.23*Math.sin(v*1.5),0.047)
+            play(mut aux,0,(at+off)*BEAT,key+12.0,0.14,0.072,0.27*Math.cos(v*1.5))
+        }
+        return
+    }
+    if b==42 || b==43 || b==76 || b==77 {
+        let at=4.0*b.to_f32()
+        for i in 0..4 {
+            let off=[0.48f32,1.78,2.29,3.53][i]
+            let k=(if b%2==0 { [61.0f32,64.0,68.0,69.0][i] } else { [68.0f32,66.0,64.0,59.0][i] })
+            vox(mut a,at+off,k,if i==0 { 0.68 } else { 0.28 },0.19,0.0,-0.147)
+            play(mut aux,5,(at+off)*BEAT,k+12.0,0.28,0.111,0.45)
+        }
+        return
+    }
+    if (b>=4 && b<16) || b==31 || b==63 || b==47 || b>93 || (b>=48 && b<52) { return }
+    let g=if b<4 || b>=52 && b<56 { 0.74 } else if b>=24 && b<30 || b>=56 && b<60 { 0.78 } else { 1.0 }
+    if b>=80 && b<88 {
+        if p==0 || p==4 {
+            motif(mut a,mut aux,b,p,[0.0,81.0,0.52,0.76,80.0,0.36,1.50,76.0,0.74,2.5,73.0,0.38,3.26,76.0,0.57],0.94)
+        } else if p==1 || p==5 {
+            motif(mut a,mut aux,b,p,[0.25,78.0,0.78,1.28,76.0,0.32,1.76,73.0,0.72,3.0,69.0,0.53],g)
+        } else if p==2 || p==6 {
+            motif(mut a,mut aux,b,p,[0.48,71.0,0.33,0.99,73.0,0.53,1.77,76.0,0.52,2.76,80.0,0.77],g)
+        } else {
+            motif(mut a,mut aux,b,p,[0.0,76.0,0.51,0.75,73.0,0.33,1.5,71.0,0.72,2.5,68.0,0.42],g)
+        }
+    } else if p==0 || p==4 {
+        motif(mut a,mut aux,b,p,[0.0,73.0,0.27,0.502,76.0,0.21,0.768,78.0,0.71,1.76,76.0,0.39,2.51,73.0,0.63,3.52,69.0,0.27],g)
+    } else if p==1 || p==5 {
+        motif(mut a,mut aux,b,p,[0.28,73.0,0.48,1.028,71.0,0.20,1.50,69.0,0.74,2.782,66.0,0.36,3.5,69.0,0.36],g)
+    } else if p==2 || p==6 {
+        if b%16>=8 && b<88 {
+            motif(mut a,mut aux,b,p,[0.27,73.0,0.47,1.0,76.0,0.22,1.275,80.0,0.71,2.49,76.0,0.50,3.28,73.0,0.49],g)
+        } else {
+            motif(mut a,mut aux,b,p,[0.0,73.0,0.27,0.502,76.0,0.21,0.768,78.0,0.70,1.75,80.0,0.45,2.50,76.0,0.73],g)
+        }
+    } else if p==3 {
+        motif(mut a,mut aux,b,p,[0.272,71.0,0.34,0.77,73.0,0.51,1.748,68.0,0.64,2.76,71.0,0.78],g)
+    } else {
+        motif(mut a,mut aux,b,p,[0.0,71.0,0.42,0.77,69.0,0.26,1.0,68.0,0.71,2.26,64.0,0.29,2.76,68.0,0.35],g)
+    }
+}
+fn harmony_at(mut keys: Audio,mut pad: Audio,mut top: Audio,b: u64,p: u64,ch: [f32]) needs { Studio } {
+    let bar=b.to_f32()*BAR
+    let still=b<4 || b>=48 && b<56 || b>=92
+    let swell=b>=24 && b<32 || b>=56 && b<64
+    if b==95 { return }
+    for j in 0..5 {
+        let idx=j.to_f32()
+        let pan=0.34*(idx-2.0)
+        let chord=ch[j]
+        let lag=0.0065*idx
+        if still || swell || b%16>=8 && b<88 || b>=64 && b<80 {
+            let g=if b==94 { 0.054 } else if still { 0.105 } else if swell { 0.094 } else { 0.049 }
+            play(mut pad,1,bar+lag,chord,if b==94 { 3.84 } else { 3.17 },g,pan)
+        }
+        if still || b==47 {
+            let power=if b>=48 && b<56 || b==94 { 0.127 } else { 0.084 }
+            felt(mut keys,bar+lag*2.1,chord,2.18,power,pan*0.86)
+            if b%2==1 && b<92 {
+                play(mut keys,3,bar+BEAT*2.76+lag,chord,0.58,0.053,-pan)
+            }
+        } else if b!=31 && b!=63 {
+            let pattern=if b%2==0 { [0.0f32,0.765,1.50,2.76,3.515] } else { [0.0f32,0.508,1.77,2.50,3.255] }
+            for i in 0..5 {
+                let off=pattern[i]
+                if b%8==7 && off>=3.0 || b<8 && i==3 || (b>=40 && b<48 || b>=80) && i==1 { continue }
+                let g=if i==0 { 0.117 } else if i==2 || i==3 { 0.101 } else { 0.062 }
+                let v=if b>=16 && b<24 || b>=32 && b<48 || b>=64 && b<88 { 0.762 } else { 1.0 }
+                let k=if j==0 && b%4==2 { chord+12.0 } else { chord }
+                let d=if i==2 { 0.531 } else { 0.31 }
+                let at=bar+off*BEAT+lag*0.42
+                felt(mut keys,at,k,d,g*v,pan*0.89)
+                play(mut keys,5,at+0.006,k,d,0.102*v,-pan)
+            }
+        }
+    }
+    if b>=12 && b<16 || swell || b>=40 && b<47 || b>=72 && b<88 || (b>=48 && b<56) {
+        let pattern=[1u64,4,3,2,0,2,3,4,1,2,4,3,0,3,2,4]
+        for j in 0..16 {
+            if b%8==7 && j>=12 || (b<16 || b>=48 && b<56) && j%2==1 { continue }
+            let place=j.to_f32()*0.25+(if j%2==1 { 0.023 } else { 0.0 })
+            let up=if j%4==2 || p==5 { 12.0 } else { 0.0 }
+            let g=if j%4==2 { 0.121 } else { 0.068 }
+            play(mut top,5,bar+place*BEAT+0.004,ch[pattern[j]]+up,0.24,g,0.71*Math.sin(place*3.8))
+        }
+    }
+}
+fn daylight(mut a: Audio,b: u64) needs { Studio } {
+    let t=b.to_f32()*BAR
+    for j in 0..2 {
+        let pan=if j==0 { -0.74 } else { 0.74 }
+        brush(mut a,t,if b==48 || b==94 { 3.21 } else { 1.86 },0.22,pan,false)
+        if b==32 || b==64 {
+            brush(mut a,t-4.0*BAR,4.0*BAR-0.42,0.254,pan,true)
+            air(mut a,t-BAR,BAR-0.47,0.33,0.885,0.18,pan)
+        } else if b>0 { brush(mut a,t-1.1,1.102,0.157,pan,true) }
+    }
+}
+pub fn music() -> u8 needs { Studio } {
+    let drum=bus()
+    let kit=bus()
+    let bas=bus()
+    let keys=bus()
+    let pad=bus()
+    let lead=bus()
+    let sparkle=bus()
+    let room=bus()
+    let roots=[30.0f32,38.0,33.0,28.0,35.0,38.0,33.0,37.0]
+    let chords=[
+        [52.0f32,57.0,61.0,68.0,73.0],
+        [54.0,57.0,61.0,64.0,69.0],
+        [52.0,56.0,59.0,61.0,69.0],
+        [52.0,56.0,59.0,66.0,73.0],
+        [50.0,57.0,61.0,66.0,69.0],
+        [50.0,57.0,64.0,66.0,73.0],
+        [52.0,57.0,59.0,61.0,68.0],
+        [53.0,56.0,59.0,64.0,68.0]
+    ]
+    for b in 0..BARS {
+        let p=if b==94 || b==95 { 0u64 } else if b==48 { 1u64 } else if b==49 { 3u64 } else if b==50 { 6u64 } else if b==51 { 0u64 } else { b%8 }
+        drums_at(mut drum,mut kit,mut room,b)
+        bass_at(mut bas,b,roots[p],roots[(p+1)%8])
+        harmony_at(mut keys,mut pad,mut sparkle,b,p,chords[p])
+        theme(mut lead,mut sparkle,b,p)
+        if b==8 || b==16 || b==24 || b==32 || b==40 || b==48 || b==56 || b==64 || b==72 || b==80 || b==88 || b==94 {
+            daylight(mut room,b)
+        }
+        if b==0 || b==48 || b==94 {
+            let t=b.to_f32()*BAR
+            tone(mut room,t,2.4,1108.73,0.0,0.073,2.43,-0.39)
+            tone(mut room,t+0.016,2.4,1111.3,0.0,0.055,2.71,0.41)
+            tone(mut room,t,1.3,2768.0,0.0,0.026,6.19,0.28)
+        }
+        if b==63 {
+            for j in 0..3 { tone(mut room,b.to_f32()*BAR+(3.05+0.24*j.to_f32())*BEAT,0.088,660.0,20.0,0.117,22.0) }
+        }
+        if b==31 || b==63 {
+            for j in 0..4 {
+                let at=b.to_f32()*BAR+(3.0+j.to_f32()*0.142)*BEAT
+                tone(mut kit,at,0.27,if j%2==1 { 1174.66 } else { 1760.0 },88.0,0.08,39.0,-0.52+0.35*j.to_f32())
+            }
+        }
+    }
+    chamber(mut keys,0.131,0.089)
+    chamber(mut lead,0.166,0.30)
+    chamber(mut pad,0.19,0.131)
+    chamber(mut sparkle,0.18,0.26)
+    chamber(mut room,0.243,0.098)
+    let (l,r,l2,r2)=(0.0f32,0.0f32,0.0f32,0.0f32)
+    for i in 0..LENGTH {
+        let t=i.to_f32()/SR
+        let b=i/90000
+        let u=(i%22500).to_f32()/22500.0
+        let p=(i%90000).to_f32()/90000.0
+        let pumping=if hits(b) || b==47 && p<0.25 { 1.0 } else if b==31 || b==63 { 0.77 } else { 0.18 }
+        let gate=1.0-pumping*(1.0-ramp(u,0.055,0.534))
+        let chords=0.31+0.69*gate
+        let drive=0.054+0.79*ramp(t,1.0,15.1)*(1.0-0.906*ramp(t,86.3,91.0)+0.906*ramp(t,98.0,119.0))*(1.0-0.885*ramp(t,167.0,179.0))
+        let mute=1.0-0.94*(ramp(t,59.28,59.54)-ramp(t,59.978,60.0)+ramp(t,119.28,119.54)-ramp(t,119.978,120.0))
+        let pump=0.68+gate*0.32
+        let lf=keys.left[i]+pad.left[i]+sparkle.left[i]*0.89
+        let rf=keys.right[i]+pad.right[i]+sparkle.right[i]*0.89
+        l+=drive*(lf-l)
+        r+=drive*(rf-r)
+        l2+=drive*(l-l2)
+        r2+=drive*(r-r2)
+        let duck=1.0-0.73*(ramp(t,53.4,59.41)-ramp(t,59.92,60.0)+ramp(t,115.0,119.52)-ramp(t,119.90,120.0))
+        let dry=(drum.left[i]+bas.left[i]*gate)*duck
+        let end=1.0-ramp(t,177.32,179.89)
+        let left=dry+kit.left[i]+room.left[i]*0.78+(l2*chords+lead.left[i]*pump)*mute
+        let right=dry+kit.right[i]+room.right[i]*0.78+(r2*chords+lead.right[i]*pump)*mute
+        drum.left[i]=end*soft(1.35*left)
+        drum.right[i]=end*soft(1.35*right)
+    }
+    export_pcm(mut drum,"music.f32")
+}
